@@ -41,7 +41,7 @@
   .banner.demo{background:var(--warnbg);color:#6b4e00}
   .banner.write{background:var(--badbg);color:var(--bad)}
 
-  main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:calc(100vh - 110px)}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 400px;align-items:start}
   @media (max-width:1000px){main{grid-template-columns:1fr}}
   section{padding:12px 14px}
   .panel{background:var(--white);border:1px solid var(--border);margin-bottom:12px}
@@ -65,7 +65,7 @@
   label.chk{display:flex;gap:5px;align-items:center;font-size:12px;user-select:none}
   .stats{color:var(--muted);font-size:11px;margin:2px 0 6px}
 
-  .tablewrap{overflow:auto;border:1px solid var(--border);background:#fff;max-height:calc(100vh - 260px)}
+  .tablewrap{overflow:auto;border:1px solid var(--border);background:#fff;max-height:640px}
   table{width:100%;border-collapse:collapse;font-size:12px}
   th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   th{position:sticky;top:0;background:linear-gradient(var(--th1),var(--th2));font-weight:bold;cursor:pointer;
@@ -83,7 +83,7 @@
   .r-high{color:var(--bad);border-color:#e7a39b}
   .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:5px}
 
-  aside{padding:12px 14px 12px 0;overflow:auto;max-height:calc(100vh - 110px)}
+  aside{padding:12px 14px 12px 0}
   @media (max-width:1000px){aside{padding:0 14px 12px;max-height:none}}
   .kv{display:grid;grid-template-columns:100px 1fr;gap:3px 8px;font-size:12px}
   .kv div:nth-child(odd){color:var(--muted)}
@@ -100,6 +100,9 @@
   dialog{background:var(--page);color:var(--text);border:1px solid var(--border);padding:0;width:min(720px,94vw)}
   dialog>h2{margin:0;font-size:13px;padding:7px 12px;background:var(--crumb);color:var(--yellow)}
   dialog .body{padding:12px}
+  /* fixed top position: in an auto-sizing iframe the vertical centre can be far off-screen */
+  dialog{position:fixed;top:40px;margin:0 auto;max-height:80%;overflow:auto}
+  html.embedded dialog{position:absolute}
   dialog::backdrop{background:rgba(0,0,0,.45)}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .log{font:11px/1.4 var(--mono);color:var(--muted);max-height:160px;overflow:auto}
@@ -113,12 +116,13 @@
 <body>
 
 <div class="topbar">
-  <h1>TMOS sys db Explorer <small>v0.2.1</small></h1>
+  <h1>TMOS sys db Explorer <small>v0.2.2</small></h1>
   <div class="row" style="margin:0">
     <button id="btnConnect">Connect (live)</button>
     <button id="btnImport">Import</button>
     <button id="btnDemo">Load demo</button>
     <button id="btnLogout" class="hidden">Logout</button>
+    <button id="btnPopout" class="hidden" title="Open outside the BIG-IP GUI frame">Open in new tab &#x2197;</button>
   </div>
 </div>
 <div class="crumb">iApps &#x203A;&#x203A; <span class="t">sys db Explorer : <span id="crumbView">Variables</span></span>
@@ -242,7 +246,7 @@
 <script>
 (function(){
 "use strict";
-var VERSION="0.2.1";
+var VERSION="0.2.2";
 
 /* ------------------------------------------------------------------
  * Knowledge base (English). Status "draft": verify against F5
@@ -760,7 +764,7 @@ $("xPreview").addEventListener("click",function(){var x=buildExport(),o=$("xOut"
 $("xDownload").addEventListener("click",function(){var x=buildExport(); download(x); $("xInfo").textContent="Downloaded "+x.filename;});
 $("xCopy").addEventListener("click",function(){var x=buildExport(); copy(x.text); $("xInfo").textContent="Copied "+x.count+" variables";});
 
-$("btnConnect").addEventListener("click",function(){$("cErr").textContent="";$("dlgConnect").showModal();});
+$("btnConnect").addEventListener("click",function(){$("cErr").textContent="";openDlg($("dlgConnect"));});
 $("cCancel").addEventListener("click",function(){$("dlgConnect").close();});
 $("cSession").addEventListener("click",function(){
   $("cErr").textContent="Loading\u2026"; S.token=null;
@@ -777,7 +781,7 @@ $("cOk").addEventListener("click",function(){
     $("cErr").textContent=(e instanceof TypeError)?"Network/CORS error \u2013 is this page served by the BIG-IP itself?":e.message; });
 });
 
-$("btnImport").addEventListener("click",function(){$("iErr").textContent="";$("dlgImport").showModal();});
+$("btnImport").addEventListener("click",function(){$("iErr").textContent="";openDlg($("dlgImport"));});
 $("iCancel").addEventListener("click",function(){$("dlgImport").close();});
 $("iFile").addEventListener("change",function(){var f=this.files[0]; if(!f) return;
   var r=new FileReader(); r.onload=function(){$("iText").value=r.result;}; r.readAsText(f);});
@@ -788,6 +792,12 @@ $("iOk").addEventListener("click",function(){
   }catch(e){$("iErr").textContent=e.message;}
 });
 window.addEventListener("beforeunload",function(e){ if(Object.keys(S.staged).length){e.preventDefault();e.returnValue="";} });
+
+/* embedded in BIG-IP GUI (Applications LX iframe)? */
+var embedded=false; try{ embedded = window.self!==window.top; }catch(e){ embedded=true; }
+if(embedded){ document.documentElement.classList.add("embedded"); $("btnPopout").classList.remove("hidden"); }
+$("btnPopout").addEventListener("click",function(){ window.open(location.href.split("#")[0],"_blank","noopener"); });
+function openDlg(d){ d.showModal(); if(embedded){ try{ d.style.top=(window.scrollY+40)+"px"; }catch(e){} } }
 
 /* init */
 loadData(DEMO,"demo",{host:"demo-bigip-01",version:"demo"}); log("Ready. Demo data loaded.");

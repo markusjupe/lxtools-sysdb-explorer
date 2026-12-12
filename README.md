@@ -1,4 +1,8 @@
-# TMOS sys db Explorer – iApps LX Paket (v0.2.1)
+# TMOS sys db Explorer – iApps LX Paket (v0.2.2)
+
+## Neu in 0.2.2
+
+- Kein endloses Scrollen mehr im Applications-LX-iFrame (keine vh-Hoehen), Dialoge oben positioniert, Button "Open in new tab" im eingebetteten Modus
 
 ## Neu in 0.2.1
 
@@ -23,10 +27,10 @@
 ## Build
 
 ```bash
-./build.sh   # dist/f5-sysdb-explorer-0.2.1-1.noarch.rpm + SHA256SUMS
+./build.sh   # dist/f5-sysdb-explorer-0.2.2-1.noarch.rpm + SHA256SUMS
 ```
 
-## Update auf 0.2.1 (auf der BIG-IP, bash)
+## Update auf 0.2.2 (auf der BIG-IP, bash)
 
 ```bash
 # 1. alte Version entfernen
@@ -37,7 +41,7 @@ curl -sku admin -H "Content-Type: application/json" -X POST \
 # 2. neue Version nach /var/config/rest/downloads/ kopieren (scp) und installieren
 curl -sku admin -H "Content-Type: application/json" -X POST \
   https://localhost/mgmt/shared/iapp/package-management-tasks \
-  -d '{"operation":"INSTALL","packageFilePath":"/var/config/rest/downloads/f5-sysdb-explorer-0.2.1-1.noarch.rpm"}'
+  -d '{"operation":"INSTALL","packageFilePath":"/var/config/rest/downloads/f5-sysdb-explorer-0.2.2-1.noarch.rpm"}'
 
 # 3. Status (id aus Antwort) und Registrierung prüfen (nach ca. 10 s)
 curl -sku admin https://localhost/mgmt/shared/iapp/package-management-tasks/<id>
@@ -55,7 +59,7 @@ curl -sku admin -X DELETE https://localhost/mgmt/shared/sysdb-explorer
 # dann Paket entfernen
 curl -sku admin -H "Content-Type: application/json" -X POST \
   https://localhost/mgmt/shared/iapp/package-management-tasks \
-  -d '{"operation":"UNINSTALL","packageName":"f5-sysdb-explorer-0.2.1-1.noarch"}'
+  -d '{"operation":"UNINSTALL","packageName":"f5-sysdb-explorer-0.2.2-1.noarch"}'
 ```
 
 ## Hinweise / Restrisiken

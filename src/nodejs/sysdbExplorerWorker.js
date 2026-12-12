@@ -16,7 +16,7 @@
  */
 "use strict";
 
-var VERSION = "0.2.1";
+var VERSION = "0.2.2";
 var MAX_LEN = 1024;
 var BLOCK_NAME = "TMOS sys db Explorer";
 var PRESENTATION = "https://localhost/iapps/f5-sysdb-explorer/index.html";
