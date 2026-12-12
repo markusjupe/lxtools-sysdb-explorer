@@ -1,11 +1,11 @@
 Summary: TMOS sys db Explorer - iApps LX package (UI + audit extension)
 Name: f5-sysdb-explorer
-Version: 0.2.2
+Version: 0.3.0
 Release: 1
 BuildArch: noarch
 Group: Development/Tools
 License: Proprietary
-Packager: internal
+Packager: Markus Jupe
 
 %define IAPP_INSTALL_DIR /var/config/rest/iapps/%{name}
 %define _binary_payload w9.gzdio

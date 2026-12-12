@@ -110,29 +110,35 @@
   fieldset{border:1px solid var(--line);margin:0;padding:8px 10px;background:#fff}
   legend{font-weight:bold;font-size:12px;padding:0 4px}
   fieldset label{display:flex;gap:6px;align-items:center;margin:3px 0;font-size:12px}
+  .infostrip{background:#eef3fb;color:#24426e;border-bottom:1px solid var(--border);padding:5px 14px;font-size:12px;
+    display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+  .infostrip b{color:#1b3358}
   .hidden{display:none !important}
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <h1>TMOS sys db Explorer <small>v0.2.2</small></h1>
+  <h1>TMOS sys db Explorer <small>v0.3.0</small></h1>
   <div class="row" style="margin:0">
-    <button id="btnConnect">Connect (live)</button>
+    <button id="btnReload">Reload from device</button>
     <button id="btnImport">Import</button>
-    <button id="btnDemo">Load demo</button>
-    <button id="btnLogout" class="hidden">Logout</button>
     <button id="btnPopout" class="hidden" title="Open outside the BIG-IP GUI frame">Open in new tab &#x2197;</button>
   </div>
 </div>
 <div class="crumb">iApps &#x203A;&#x203A; <span class="t">sys db Explorer : <span id="crumbView">Variables</span></span>
   <span id="hostInfo" style="font-weight:normal;font-size:12px;margin-left:10px"></span>
-  <span id="modeBadge" class="mode">DEMO</span></div>
+  <span id="modeBadge" class="mode">&#x2026;</span></div>
 <div class="subbar">
   <button data-view="vars" class="active">Variables</button>
   <button data-view="export">Export</button>
 </div>
-<div id="demoBanner" class="banner demo">Demo mode: values are fictional sample data, not read from a device. Knowledge base entries are drafts and must be verified against F5 documentation for your TMOS version.</div>
+<div class="infostrip" role="note">
+  <span>&#x24D8; <b>For lab use only.</b> Community tool &#x2013; not an F5 product and not supported by F5. Test changes in a lab before any production use.</span>
+  <span>Authored by <b>Markus Jupe</b></span>
+</div>
+<div id="sessBanner" class="banner write hidden"></div>
+<div id="importBanner" class="banner demo hidden">Imported data: values are shown from an export file, not from this device. Writing is disabled. Use &#x201C;Reload from device&#x201D; to return to live data.</div>
 <div id="writeBanner" class="banner write hidden">Write mode enabled: staged changes will be applied to the connected BIG-IP via iControl REST. Ensure an approved change, a current UCS backup and a rollback plan.</div>
 
 <!-- ======================= VARIABLES VIEW ======================= -->
@@ -212,23 +218,6 @@
   </div></div>
 </div>
 
-<!-- Connect dialog -->
-<dialog id="dlgConnect"><h2>Connect to this BIG-IP</h2><div class="body">
-  <p class="muted" style="font-size:12px;margin-top:0">Works when this page is served by the BIG-IP itself (iApps LX package, same origin). Credentials are only used to request a short-lived token, which is kept in memory and never stored.</p>
-  <div class="grid2">
-    <input id="cUser" type="text" placeholder="Username" autocomplete="username">
-    <input id="cPass" type="password" placeholder="Password" autocomplete="current-password">
-  </div>
-  <div class="row"><input id="cProvider" type="text" value="tmos" title="loginProviderName" style="width:140px">
-    <span class="muted" style="font-size:12px">login provider</span></div>
-  <div id="cErr" class="err"></div>
-  <div class="row" style="justify-content:flex-end">
-    <button id="cSession">Try existing session</button>
-    <button id="cCancel">Cancel</button>
-    <button id="cOk" class="primary">Login &amp; load</button>
-  </div>
-</div></dialog>
-
 <!-- Import dialog -->
 <dialog id="dlgImport"><h2>Import sys db export</h2><div class="body">
   <p class="muted" style="font-size:12px;margin-top:0">Paste or load one of:<br>
@@ -246,7 +235,7 @@
 <script>
 (function(){
 "use strict";
-var VERSION="0.2.2";
+var VERSION="0.3.0";
 
 /* ------------------------------------------------------------------
  * Knowledge base (English). Status "draft": verify against F5
@@ -340,35 +329,9 @@ var KB = {
 };
 var KB_GENERIC = "No curated entry. This variable may be internal or undocumented. Do not change it without F5 documentation or F5 Support guidance for your TMOS version.";
 
-/* Demo data: FICTIONAL values for UI demonstration only */
-var DEMO = [
-  ["ui.advisory.enabled","true","false","true false"],
-  ["ui.advisory.text","LAB \u2013 demo-bigip-01","","string"],
-  ["ui.advisory.color","green","orange","blue green orange red yellow"],
-  ["ui.system.preferences.recordsperscreen","50","10","integer min:1 max:1000"],
-  ["bigpipe.displayservicenames","false","true","true false"],
-  ["setup.run","false","true","true false"],
-  ["dhclient.mgmt","disable","enable","enable disable"],
-  ["systemauth.disablerootlogin","false","false","true false"],
-  ["systemauth.primaryadminuser","admin","admin","string"],
-  ["config.auditing","enable","enable","enable disable"],
-  ["liveinstall.saveconfig","enable","enable","enable disable"],
-  ["liveinstall.moveconfig","enable","enable","enable disable"],
-  ["tm.rejectunmatched","true","true","true false"],
-  ["tm.maxrejectrate","250","250","integer min:0 max:4294967295"],
-  ["connection.vlankeyed","enable","enable","enable disable"],
-  ["tm.tcpsegmentationoffload","enable","enable","enable disable"],
-  ["provision.extramb","1000","0","integer min:0 max:8192"],
-  ["restjavad.useextramb","true","false","true false"],
-  ["icrd.timeout","180","60","integer min:1 max:3600"],
-  ["restjavad.timeout","180","60","integer min:1 max:3600"],
-  ["restnoded.timeout","180","60","integer min:1 max:3600"],
-  ["demo.undocumented.example","42","42","integer min:0 max:100"]
-].map(function(r){return {name:r[0],value:r[1],defaultValue:r[2],valueRange:r[3],scfConfig:"true"};});
-
 /* ------------------------------ state ------------------------------ */
-var S = { mode:"demo", data:[], token:null, selected:null, staged:{}, sort:"name", asc:true,
-          write:false, auditAvailable:false, meta:{host:"demo-bigip-01",version:"demo"} };
+var S = { mode:"none", data:[], selected:null, staged:{}, sort:"name", asc:true,
+          write:false, auditAvailable:false, meta:{} };
 
 var $ = function(id){return document.getElementById(id);};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
@@ -409,9 +372,8 @@ function validate(it,v){
 /* ------------------------------ render ------------------------------ */
 function setMode(m){
   S.mode=m; var b=$("modeBadge");
-  b.className="mode "+m; b.textContent={demo:"DEMO",live:"LIVE",import:"IMPORTED"}[m];
-  $("demoBanner").classList.toggle("hidden",m!=="demo");
-  $("btnLogout").classList.toggle("hidden",m!=="live");
+  b.className="mode "+m; b.textContent={none:"NO DATA",live:"LIVE",import:"IMPORTED"}[m]||m;
+  $("importBanner").classList.toggle("hidden",m!=="import");
   renderHost(); updateWriteUi();
 }
 function renderHost(){
@@ -546,13 +508,15 @@ function parseImport(txt){
 
 /* ---------------------------- REST client --------------------------- */
 function api(method,path,body){
+  /* uses the existing BIG-IP Configuration utility session (same origin, cookies) */
   var h={"Content-Type":"application/json"};
-  if(S.token) h["X-F5-Auth-Token"]=S.token;
   return fetch(path,{method:method,headers:h,credentials:"same-origin",
     body:body?JSON.stringify(body):undefined}).then(function(r){
       return r.text().then(function(t){
         var j=null; try{j=t?JSON.parse(t):null;}catch(e){}
         if(!r.ok){var msg=(j&&(j.message||j.errorMessage))||(r.status+" "+r.statusText);
+          if(r.status===401) msg="Not authenticated \u2013 the BIG-IP GUI session is missing or expired. Log in to the Configuration utility and reload this page.";
+          if(r.status===403) msg="Not authorized \u2013 your BIG-IP role does not permit this operation.";
           var e=new Error(msg); e.status=r.status; throw e;}
         return j;
       });
@@ -579,20 +543,17 @@ function loadLive(){
       .catch(function(){S.auditAvailable=false;log("Audit extension not reachable \u2013 changes are logged locally only.");});
   });
 }
-function login(u,p,prov){
-  return api("POST","/mgmt/shared/authn/login",{username:u,password:p,loginProviderName:prov||"tmos"})
-    .then(function(j){ if(!j||!j.token||!j.token.token) throw new Error("No token returned.");
-      S.token=j.token.token; log("Token acquired for user "+u+"."); });
+function showSessionError(msg){
+  var b=$("sessBanner"); b.textContent=msg; b.classList.remove("hidden");
 }
-function dropToken(){
-  var t=S.token; S.token=null;
-  if(!t) return Promise.resolve();
-  return fetch("/mgmt/shared/authz/tokens/"+encodeURIComponent(t),{method:"DELETE",headers:{"X-F5-Auth-Token":t},credentials:"same-origin"})
-    .catch(function(){});
-}
-function logout(){
-  dropToken().then(function(){S.write=false;$("fWrite").checked=false;
-    loadData(DEMO,"demo",{host:"demo-bigip-01",version:"demo"});log("Logged out, demo data loaded.");});
+function reload(){
+  if(Object.keys(S.staged).length && !confirm("Discard staged changes and reload from device?")) return Promise.resolve();
+  $("sessBanner").classList.add("hidden");
+  $("stats").textContent="Loading sys db variables\u2026";
+  return loadLive().catch(function(e){
+    if(S.mode!=="import"){ S.data=[]; S.meta={}; setMode("none"); fillPrefixes(); renderAll(); }
+    showSessionError("Could not load sys db variables: "+e.message); log("Load failed: "+e.message);
+  });
 }
 function audit(entry){
   if(!S.auditAvailable) return Promise.resolve();
@@ -611,7 +572,7 @@ function applyStaged(){
         if(it) it.value=(j&&j.value!=null)?String(j.value):newV;
         delete S.staged[k]; ok++; log("Applied "+k+" = "+newV);
         return audit({name:k,oldValue:oldV,newValue:newV,ts:new Date().toISOString()});
-      }).catch(function(e){fail++;log("FAILED "+k+": "+e.message);});
+      }).catch(function(e){fail++;log("FAILED "+k+": "+e.message); if(e.status===401) showSessionError(e.message);});
     });
   });
   chain.then(function(){renderAll();
@@ -665,7 +626,7 @@ function buildExport(){
   var masked = $("xMask").checked;
   if(fmt==="json"){
     var obj={};
-    if(withMeta) obj.meta={tool:"TMOS sys db Explorer",toolVersion:VERSION,exported:now,source:S.mode,
+    if(withMeta) obj.meta={tool:"TMOS sys db Explorer",toolVersion:VERSION,author:"Markus Jupe",notice:"For lab use only",exported:now,source:S.mode,
       host:meta.host||"",version:meta.version||"",scope:radio("xScope"),count:set.length,masked:masked};
     obj.kind="tm:sys:db:dbcollectionstate";
     obj.items=set.map(function(i){
@@ -685,7 +646,7 @@ function buildExport(){
     out="\ufeff"+lines.join("\r\n"); ext="csv"; mime="text/csv";
   } else if(fmt==="tmsh"){
     var mods=set.filter(isMod), l=[];
-    l.push("# sys db baseline \u2013 non-default values","# Review every line before use. Values are device-specific.");
+    l.push("# sys db baseline \u2013 non-default values","# Generated by TMOS sys db Explorer "+VERSION+" (authored by Markus Jupe) \u2013 for lab use only","# Review every line before use. Values are device-specific.");
     if(withMeta) l.push("# host: "+(meta.host||"n/a"),"# version: "+(meta.version||"n/a"),"# exported: "+now,"# source: "+S.mode);
     l.push("# entries: "+mods.length+" of "+set.length+" in scope","");
     mods.forEach(function(i){
@@ -695,7 +656,7 @@ function buildExport(){
     });
     out=l.join("\n")+"\n"; ext="sh";
   } else {
-    var md=["# sys db report",""];
+    var md=["# sys db report","","_Generated by TMOS sys db Explorer "+VERSION+" \u2013 authored by Markus Jupe \u2013 for lab use only._",""];
     if(withMeta) md.push("| | |","|---|---|","| Host | "+(meta.host||"n/a")+" |","| Version | "+(meta.version||"n/a")+" |",
       "| Exported | "+now+" |","| Source | "+S.mode+" |","| Variables in scope | "+set.length+" |",
       "| Non-default | "+set.filter(isMod).length+" |","");
@@ -755,8 +716,7 @@ $("btnClear").addEventListener("click",function(){S.staged={};renderAll();$("exp
 $("btnExportCmd").addEventListener("click",function(){showExport(exportCmds());});
 $("btnExportMd").addEventListener("click",function(){showExport(exportChangeMd());});
 $("btnApply").addEventListener("click",applyStaged);
-$("btnDemo").addEventListener("click",function(){ if(S.token) logout(); else {loadData(DEMO,"demo",{host:"demo-bigip-01",version:"demo"});log("Demo data loaded.");}});
-$("btnLogout").addEventListener("click",logout);
+$("btnReload").addEventListener("click",reload);
 
 $("xPreview").addEventListener("click",function(){var x=buildExport(),o=$("xOut");
   o.textContent=x.text.length>200000?x.text.slice(0,200000)+"\n\u2026 (preview truncated)":x.text; o.classList.remove("hidden");
@@ -764,30 +724,12 @@ $("xPreview").addEventListener("click",function(){var x=buildExport(),o=$("xOut"
 $("xDownload").addEventListener("click",function(){var x=buildExport(); download(x); $("xInfo").textContent="Downloaded "+x.filename;});
 $("xCopy").addEventListener("click",function(){var x=buildExport(); copy(x.text); $("xInfo").textContent="Copied "+x.count+" variables";});
 
-$("btnConnect").addEventListener("click",function(){$("cErr").textContent="";openDlg($("dlgConnect"));});
-$("cCancel").addEventListener("click",function(){$("dlgConnect").close();});
-$("cSession").addEventListener("click",function(){
-  $("cErr").textContent="Loading\u2026"; S.token=null;
-  loadLive().then(function(){$("dlgConnect").close();})
-    .catch(function(e){$("cErr").textContent="Session not usable ("+e.message+"). Use username/password.";});
-});
-$("cOk").addEventListener("click",function(){
-  var u=$("cUser").value.trim(), p=$("cPass").value;
-  if(!u||!p){$("cErr").textContent="Username and password required.";return;}
-  $("cErr").textContent="Logging in\u2026";
-  login(u,p,$("cProvider").value.trim()).then(loadLive).then(function(){
-    $("cPass").value=""; $("dlgConnect").close();
-  }).catch(function(e){ $("cPass").value="";
-    $("cErr").textContent=(e instanceof TypeError)?"Network/CORS error \u2013 is this page served by the BIG-IP itself?":e.message; });
-});
-
 $("btnImport").addEventListener("click",function(){$("iErr").textContent="";openDlg($("dlgImport"));});
 $("iCancel").addEventListener("click",function(){$("dlgImport").close();});
 $("iFile").addEventListener("change",function(){var f=this.files[0]; if(!f) return;
   var r=new FileReader(); r.onload=function(){$("iText").value=r.result;}; r.readAsText(f);});
 $("iOk").addEventListener("click",function(){
   try{ var res=parseImport($("iText").value);
-    dropToken();
     loadData(res.items,"import",res.meta); log("Imported "+S.data.length+" variables."); $("dlgImport").close(); $("iText").value="";
   }catch(e){$("iErr").textContent=e.message;}
 });
@@ -800,7 +742,7 @@ $("btnPopout").addEventListener("click",function(){ window.open(location.href.sp
 function openDlg(d){ d.showModal(); if(embedded){ try{ d.style.top=(window.scrollY+40)+"px"; }catch(e){} } }
 
 /* init */
-loadData(DEMO,"demo",{host:"demo-bigip-01",version:"demo"}); log("Ready. Demo data loaded.");
+setMode("none"); renderAll(); reload();
 })();
 </script>
 </body>
