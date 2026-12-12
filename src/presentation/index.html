@@ -5,95 +5,137 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TMOS sys db Explorer</title>
 <style>
+  /* Palette aligned with the BIG-IP Configuration utility */
   :root{
-    --bg:#0f1419; --panel:#171d24; --panel2:#1e2630; --line:#2a3440;
-    --text:#e6edf3; --muted:#8b98a5; --accent:#4ea1ff; --ok:#3fb950;
-    --warn:#d29922; --bad:#f85149; --chip:#24303c;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --top:#748495; --top2:#788899;
+    --crumb:#525d69; --yellow:#ffcc00;
+    --bar:#deddd9; --subtab:#666666;
+    --nav:#d6d5d1; --page:#eae9e5; --white:#ffffff;
+    --th1:#dddcd9; --th2:#c4c2be; --line:#c5c4c2; --border:#999999;
+    --text:#333333; --muted:#666666; --link:#3366cc;
+    --btn:#e2e2df; --btnline:#a3a3a1; --ok:#48c742;
+    --warn:#b7791f; --warnbg:#fff4cc; --bad:#c0392b; --badbg:#fde8e6;
+    --sel:#fff8d6; --hover:#f4f3f0;
+    --mono: Consolas, "Courier New", ui-monospace, monospace;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--text);
-    font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
-    padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
-  h1{font-size:17px;margin:0;font-weight:600}
-  h1 small{color:var(--muted);font-weight:400;margin-left:6px}
-  .mode{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--chip)}
-  .mode.demo{color:var(--warn)} .mode.live{color:var(--ok)} .mode.import{color:var(--accent)}
-  .banner{padding:8px 16px;font-size:13px;border-bottom:1px solid var(--line)}
-  .banner.demo{background:#2b2210;color:#f0c674}
-  .banner.write{background:#2d1517;color:#ffb3ad}
-  main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:0;min-height:calc(100vh - 60px)}
+  html,body{margin:0;background:var(--page);color:var(--text);
+    font:13px/1.45 Verdana, Tahoma, "Segoe UI", Arial, sans-serif}
+  a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+
+  .topbar{background:linear-gradient(var(--top2),var(--top));color:#fff;padding:8px 14px;
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .topbar h1{font-size:15px;margin:0;font-weight:bold}
+  .topbar h1 small{font-weight:normal;opacity:.85;margin-left:6px}
+  .crumb{background:var(--crumb);color:#fff;padding:6px 14px;font-weight:bold;display:flex;gap:8px;align-items:center}
+  .crumb .t{color:var(--yellow)}
+  .crumb .mode{margin-left:auto;font-size:11px;padding:1px 8px;border-radius:3px;background:#3d464f;color:var(--yellow)}
+  .crumb .mode.live{color:#7ee07a} .crumb .mode.import{color:#9cc7ff}
+  .subbar{background:var(--bar);border-bottom:1px solid var(--border);padding:0 14px;display:flex;gap:2px}
+  .subbar button{background:var(--subtab);color:#fff;border:0;border-radius:0;padding:7px 14px;
+    border-bottom:3px solid transparent;font:inherit;cursor:pointer}
+  .subbar button.active{border-bottom-color:var(--yellow)}
+  .subbar button:hover{background:#5a5a5a}
+
+  .banner{padding:6px 14px;font-size:12px;border-bottom:1px solid var(--border)}
+  .banner.demo{background:var(--warnbg);color:#6b4e00}
+  .banner.write{background:var(--badbg);color:var(--bad)}
+
+  main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:calc(100vh - 110px)}
   @media (max-width:1000px){main{grid-template-columns:1fr}}
-  section{padding:14px 16px}
-  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  section{padding:12px 14px}
+  .panel{background:var(--white);border:1px solid var(--border);margin-bottom:12px}
+  .panel>h2{margin:0;font-size:12px;font-weight:bold;padding:6px 10px;
+    background:linear-gradient(var(--th1),var(--th2));border-bottom:1px solid var(--border)}
+  .panel .body{padding:10px}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
   input[type=text],input[type=password],input[type=search],select,textarea{
-    background:var(--panel2);color:var(--text);border:1px solid var(--line);
-    border-radius:6px;padding:7px 9px;font:inherit}
+    background:#fff;color:var(--text);border:1px solid var(--border);border-radius:0;padding:4px 6px;font:inherit}
   input[type=search]{min-width:220px;flex:1}
-  textarea{width:100%;min-height:180px;font-family:var(--mono);font-size:12px}
-  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;
-    padding:7px 12px;font:inherit;cursor:pointer}
-  button:hover{border-color:var(--accent)}
-  button.primary{background:var(--accent);border-color:var(--accent);color:#06101c;font-weight:600}
-  button.danger{border-color:var(--bad);color:var(--bad)}
-  button:disabled{opacity:.45;cursor:not-allowed}
-  label.chk{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px;user-select:none}
-  .stats{color:var(--muted);font-size:12px;margin:4px 0 8px}
-  .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:calc(100vh - 230px)}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-  th{position:sticky;top:0;background:var(--panel);font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
-  tr:hover td{background:#1a222c}
-  tr.sel td{background:#16283d}
-  td.name{font-family:var(--mono);word-break:break-all}
+  textarea{width:100%;min-height:170px;font-family:var(--mono);font-size:12px}
+  button{background:var(--btn);color:var(--text);border:1px solid var(--btnline);border-radius:2px;
+    padding:4px 12px;font:inherit;cursor:pointer}
+  button:hover{background:#f0f0ee}
+  button.primary{background:#fff3bf;border-color:#c9a400;font-weight:bold}
+  button.danger{color:var(--bad);border-color:var(--bad)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .topbar button{background:#5f6e7d;color:#fff;border-color:#4d5a67}
+  .topbar button:hover{background:#6c7c8c}
+  label.chk{display:flex;gap:5px;align-items:center;font-size:12px;user-select:none}
+  .stats{color:var(--muted);font-size:11px;margin:2px 0 6px}
+
+  .tablewrap{overflow:auto;border:1px solid var(--border);background:#fff;max-height:calc(100vh - 260px)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{position:sticky;top:0;background:linear-gradient(var(--th1),var(--th2));font-weight:bold;cursor:pointer;
+    white-space:nowrap;border-right:1px solid var(--line)}
+  tr:hover td{background:var(--hover)}
+  tr.sel td{background:var(--sel)}
+  td.name{font-family:var(--mono);word-break:break-all;color:var(--link)}
   td.val{font-family:var(--mono);max-width:240px;word-break:break-all}
-  .badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;margin:0 4px 2px 0;background:var(--chip);color:var(--muted)}
-  .b-mod{color:var(--warn)} .b-kb{color:var(--accent)} .b-staged{color:#c297ff}
-  .r-low{color:var(--ok)} .r-medium{color:var(--warn)} .r-high{color:var(--bad)}
-  aside{background:var(--panel);border-left:1px solid var(--line);padding:14px 16px;overflow:auto;max-height:calc(100vh - 60px)}
-  @media (max-width:1000px){aside{border-left:0;border-top:1px solid var(--line);max-height:none}}
-  .card{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
-  .card h2{font-size:14px;margin:0 0 8px}
-  .card h3{font-size:12px;margin:10px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-  .kv{display:grid;grid-template-columns:110px 1fr;gap:4px 8px;font-size:13px}
+  .badge{display:inline-block;font-size:10px;padding:0 6px;border-radius:2px;margin:0 3px 2px 0;
+    border:1px solid var(--line);background:#f5f5f3;color:var(--muted)}
+  .b-mod{color:var(--warn);border-color:#e3c46d;background:var(--warnbg)}
+  .b-kb{color:var(--link);border-color:#a9bfe8}
+  .b-staged{color:#6b3fa0;border-color:#c7b0e3}
+  .r-low{color:#2d7d2a;border-color:#9fd69c} .r-medium{color:var(--warn);border-color:#e3c46d}
+  .r-high{color:var(--bad);border-color:#e7a39b}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:5px}
+
+  aside{padding:12px 14px 12px 0;overflow:auto;max-height:calc(100vh - 110px)}
+  @media (max-width:1000px){aside{padding:0 14px 12px;max-height:none}}
+  .kv{display:grid;grid-template-columns:100px 1fr;gap:3px 8px;font-size:12px}
   .kv div:nth-child(odd){color:var(--muted)}
+  h3{font-size:11px;margin:10px 0 3px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
   .mono{font-family:var(--mono);word-break:break-all}
   .muted{color:var(--muted)}
-  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
   .err{color:var(--bad);font-size:12px;margin-top:6px}
-  .note{font-size:12px;color:var(--muted);margin-top:8px}
-  .staged-item{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12px}
+  .note{font-size:11px;color:var(--muted);margin-top:8px}
+  .staged-item{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:12px}
   .staged-item .mono{flex:1}
-  pre{background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:8px;font:12px/1.4 var(--mono);
-    white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;margin:6px 0 0}
-  dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;
-    width:min(720px,94vw);padding:16px}
-  dialog::backdrop{background:rgba(0,0,0,.6)}
+  pre{background:#fafaf8;border:1px solid var(--line);padding:8px;font:11px/1.4 var(--mono);
+    white-space:pre-wrap;word-break:break-all;max-height:320px;overflow:auto;margin:8px 0 0}
+  dialog{background:var(--page);color:var(--text);border:1px solid var(--border);padding:0;width:min(720px,94vw)}
+  dialog>h2{margin:0;font-size:13px;padding:7px 12px;background:var(--crumb);color:var(--yellow)}
+  dialog .body{padding:12px}
+  dialog::backdrop{background:rgba(0,0,0,.45)}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .log{font:12px/1.4 var(--mono);color:var(--muted);max-height:160px;overflow:auto}
+  .log{font:11px/1.4 var(--mono);color:var(--muted);max-height:160px;overflow:auto}
+  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  fieldset{border:1px solid var(--line);margin:0;padding:8px 10px;background:#fff}
+  legend{font-weight:bold;font-size:12px;padding:0 4px}
+  fieldset label{display:flex;gap:6px;align-items:center;margin:3px 0;font-size:12px}
   .hidden{display:none !important}
 </style>
 </head>
 <body>
 
-<header>
-  <h1>TMOS sys db Explorer <small>v0.1.0</small></h1>
+<div class="topbar">
+  <h1>TMOS sys db Explorer <small>v0.2.0</small></h1>
   <div class="row" style="margin:0">
-    <span id="modeBadge" class="mode demo">DEMO</span>
     <button id="btnConnect">Connect (live)</button>
     <button id="btnImport">Import</button>
     <button id="btnDemo">Load demo</button>
     <button id="btnLogout" class="hidden">Logout</button>
   </div>
-</header>
-<div id="demoBanner" class="banner demo">Demo mode: values below are fictional sample data, not read from a device. Knowledge base entries are drafts and must be verified against F5 documentation for your TMOS version.</div>
+</div>
+<div class="crumb">iApps ›› <span class="t">sys db Explorer : <span id="crumbView">Variables</span></span>
+  <span id="hostInfo" style="font-weight:normal;font-size:12px;margin-left:10px"></span>
+  <span id="modeBadge" class="mode">DEMO</span></div>
+<div class="subbar">
+  <button data-view="vars" class="active">Variables</button>
+  <button data-view="export">Export</button>
+</div>
+<div id="demoBanner" class="banner demo">Demo mode: values are fictional sample data, not read from a device. Knowledge base entries are drafts and must be verified against F5 documentation for your TMOS version.</div>
 <div id="writeBanner" class="banner write hidden">Write mode enabled: staged changes will be applied to the connected BIG-IP via iControl REST. Ensure an approved change, a current UCS backup and a rollback plan.</div>
 
-<main>
+<!-- ======================= VARIABLES VIEW ======================= -->
+<main id="viewVars">
   <section>
     <div class="toolbar">
-      <input id="q" type="search" placeholder="Search name, value or description…">
+      <input id="q" type="search" placeholder="filter variables…">
       <select id="prefix"><option value="">All prefixes</option></select>
       <label class="chk"><input id="fMod" type="checkbox"> non-default only</label>
       <label class="chk"><input id="fKb" type="checkbox"> documented only</label>
@@ -114,75 +156,97 @@
   </section>
 
   <aside>
-    <div class="card" id="detail">
-      <h2>Details</h2>
-      <div class="muted">Select a variable to see explanation, best practice and edit options.</div>
-    </div>
+    <div class="panel"><h2>Details</h2><div class="body" id="detail">
+      <span class="muted">Select a variable to see explanation, best practice and edit options.</span></div></div>
 
-    <div class="card">
-      <h2>Staged changes <span id="stagedCount" class="badge">0</span></h2>
+    <div class="panel"><h2>Staged changes <span id="stagedCount" class="badge">0</span></h2><div class="body">
       <div id="stagedList" class="muted" style="font-size:12px">No changes staged.</div>
       <div class="row">
         <button id="btnApply" class="primary" disabled>Apply to device</button>
         <button id="btnExportCmd">tmsh / rollback</button>
-        <button id="btnExportMd">Change record (MD)</button>
+        <button id="btnExportMd">Change record</button>
         <button id="btnClear" class="danger">Clear</button>
       </div>
       <pre id="exportOut" class="hidden"></pre>
-    </div>
+    </div></div>
 
-    <div class="card">
-      <h2>Activity log</h2>
-      <div id="log" class="log"></div>
-    </div>
+    <div class="panel"><h2>Activity log</h2><div class="body"><div id="log" class="log"></div></div></div>
   </aside>
 </main>
 
+<!-- ======================== EXPORT VIEW ======================== -->
+<div id="viewExport" class="hidden" style="padding:12px 14px">
+  <div class="panel"><h2>Export sys db settings</h2><div class="body">
+    <div class="opts">
+      <fieldset><legend>Scope</legend>
+        <label><input type="radio" name="xScope" value="all" checked> All variables</label>
+        <label><input type="radio" name="xScope" value="view"> Current filter (Variables view)</label>
+        <label><input type="radio" name="xScope" value="mod"> Non-default only</label>
+        <label><input type="radio" name="xScope" value="kb"> Documented only</label>
+      </fieldset>
+      <fieldset><legend>Format</legend>
+        <label><input type="radio" name="xFmt" value="json" checked> JSON (re-importable)</label>
+        <label><input type="radio" name="xFmt" value="csv"> CSV (Excel, semicolon)</label>
+        <label><input type="radio" name="xFmt" value="tmsh"> tmsh script (non-default values)</label>
+        <label><input type="radio" name="xFmt" value="md"> Markdown report</label>
+      </fieldset>
+      <fieldset><legend>Options</legend>
+        <label><input type="checkbox" id="xKb" checked> Include KB (description, best practice, risk)</label>
+        <label><input type="checkbox" id="xMeta" checked> Include metadata (host, version, time)</label>
+        <label><input type="checkbox" id="xMask"> Mask values of variables matching</label>
+        <input type="text" id="xMaskPat" value="password|secret|key|token|community" style="width:100%">
+      </fieldset>
+    </div>
+    <div class="row">
+      <button id="xPreview">Preview</button>
+      <button id="xDownload" class="primary">Download</button>
+      <button id="xCopy">Copy to clipboard</button>
+      <span id="xInfo" class="muted" style="font-size:12px"></span>
+    </div>
+    <div class="note">Exports describe the system configuration and may be sensitive. Store and share them according to your data classification. tmsh scripts are for review and baselining – check every line before running it on another system.</div>
+    <pre id="xOut" class="hidden"></pre>
+  </div></div>
+</div>
+
 <!-- Connect dialog -->
-<dialog id="dlgConnect">
-  <h2 style="margin-top:0;font-size:16px">Connect to this BIG-IP</h2>
-  <p class="muted" style="font-size:13px">Works when this page is served by the BIG-IP itself (iApps LX package, same origin). Browsers block cross-origin calls to iControl REST (no CORS). Credentials are only used to request a short-lived token, which is kept in memory and never stored.</p>
+<dialog id="dlgConnect"><h2>Connect to this BIG-IP</h2><div class="body">
+  <p class="muted" style="font-size:12px;margin-top:0">Works when this page is served by the BIG-IP itself (iApps LX package, same origin). Credentials are only used to request a short-lived token, which is kept in memory and never stored.</p>
   <div class="grid2">
     <input id="cUser" type="text" placeholder="Username" autocomplete="username">
     <input id="cPass" type="password" placeholder="Password" autocomplete="current-password">
   </div>
-  <div class="row">
-    <input id="cProvider" type="text" value="tmos" title="loginProviderName" style="width:140px">
-    <span class="muted" style="font-size:12px">login provider</span>
-  </div>
+  <div class="row"><input id="cProvider" type="text" value="tmos" title="loginProviderName" style="width:140px">
+    <span class="muted" style="font-size:12px">login provider</span></div>
   <div id="cErr" class="err"></div>
   <div class="row" style="justify-content:flex-end">
     <button id="cSession">Try existing session</button>
     <button id="cCancel">Cancel</button>
     <button id="cOk" class="primary">Login &amp; load</button>
   </div>
-</dialog>
+</div></dialog>
 
 <!-- Import dialog -->
-<dialog id="dlgImport">
-  <h2 style="margin-top:0;font-size:16px">Import sys db export</h2>
-  <p class="muted" style="font-size:13px">Paste or load one of:<br>
-    • JSON from <span class="mono">GET /mgmt/tm/sys/db</span><br>
+<dialog id="dlgImport"><h2>Import sys db export</h2><div class="body">
+  <p class="muted" style="font-size:12px;margin-top:0">Paste or load one of:<br>
+    • JSON from <span class="mono">GET /mgmt/tm/sys/db</span> or a JSON export of this tool<br>
     • Output of <span class="mono">tmsh list sys db all-properties</span></p>
   <textarea id="iText" placeholder="Paste here…"></textarea>
-  <div class="row">
-    <input id="iFile" type="file" accept=".json,.txt,.conf,.log">
-  </div>
+  <div class="row"><input id="iFile" type="file" accept=".json,.txt,.conf,.log"></div>
   <div id="iErr" class="err"></div>
   <div class="row" style="justify-content:flex-end">
     <button id="iCancel">Cancel</button>
     <button id="iOk" class="primary">Import</button>
   </div>
-</dialog>
+</div></dialog>
 
 <script>
 (function(){
 "use strict";
+var VERSION="0.2.0";
 
 /* ------------------------------------------------------------------
- * Knowledge base (English). Status "draft": content must be verified
- * against F5 documentation (K-articles / product manuals) for the
- * target TMOS version before being used for decisions.
+ * Knowledge base (English). Status "draft": verify against F5
+ * documentation (K-articles / manuals) for the target TMOS version.
  * ------------------------------------------------------------------ */
 var KB = {
   "ui.advisory.enabled": {
@@ -191,7 +255,7 @@ var KB = {
     risk: "low", restart: "none (reload GUI)", related: ["ui.advisory.text","ui.advisory.color"] },
   "ui.advisory.text": {
     desc: "Text shown in the GUI advisory banner when ui.advisory.enabled is true.",
-    bp: "Include environment and role (e.g. \"PRODUCTION – DMZ LTM Cluster A\"). Do not put confidential information or contact secrets in the banner.",
+    bp: "Include environment and role (e.g. \"PRODUCTION – DMZ LTM Cluster A\"). Do not put confidential information in the banner.",
     risk: "low", restart: "none (reload GUI)", related: ["ui.advisory.enabled","ui.advisory.color"] },
   "ui.advisory.color": {
     desc: "Color of the GUI advisory banner.",
@@ -218,8 +282,8 @@ var KB = {
     bp: "Set to true as part of hardening once alternative administrative access (named admin accounts with appropriate shell access, remote authentication) and a documented break-glass procedure exist. Test before rollout to avoid lock-out.",
     risk: "high", restart: "none", related: ["systemauth.primaryadminuser"] },
   "systemauth.primaryadminuser": {
-    desc: "Name of the primary administrative user account (relevant when the default admin account is renamed).",
-    bp: "Change only via the documented F5 procedure for renaming the admin account. Incorrect values can lock out administrators.",
+    desc: "Name of the primary administrative user account.",
+    bp: "Change only via the documented F5 procedure for your version (BIG-IP 21.1 introduced a supported way to change the primary administrator from the default admin account). Incorrect values can lock out administrators.",
     risk: "high", restart: "verify for your version", related: ["systemauth.disablerootlogin"] },
   "config.auditing": {
     desc: "Controls audit logging of configuration changes.",
@@ -299,17 +363,18 @@ var DEMO = [
 ].map(function(r){return {name:r[0],value:r[1],defaultValue:r[2],valueRange:r[3],scfConfig:"true"};});
 
 /* ------------------------------ state ------------------------------ */
-var S = { mode:"demo", data:[], token:null, useSession:false, selected:null,
-          staged:{}, sort:"name", asc:true, write:false, auditAvailable:false };
+var S = { mode:"demo", data:[], token:null, selected:null, staged:{}, sort:"name", asc:true,
+          write:false, auditAvailable:false, meta:{host:"demo-bigip-01",version:"demo"} };
 
 var $ = function(id){return document.getElementById(id);};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
 function log(msg){var d=new Date().toLocaleTimeString();
   $("log").insertAdjacentHTML("afterbegin","<div>"+esc(d+"  "+msg)+"</div>");}
-function isMod(it){return it.defaultValue!==undefined && it.defaultValue!==null && String(it.value)!==String(it.defaultValue);}
+function isMod(it){return it.defaultValue!=="" && String(it.value)!==String(it.defaultValue);}
 function prefixOf(n){return n.split(".")[0];}
 function tmshQuote(v){return "\""+String(v).replace(/\\/g,"\\\\").replace(/"/g,"\\\"")+"\"";}
+function find(n){for(var i=0;i<S.data.length;i++){if(S.data[i].name===n) return S.data[i];} return null;}
 
 /* ------------------------- value range parse ------------------------ */
 function parseRange(r){
@@ -343,7 +408,10 @@ function setMode(m){
   b.className="mode "+m; b.textContent={demo:"DEMO",live:"LIVE",import:"IMPORTED"}[m];
   $("demoBanner").classList.toggle("hidden",m!=="demo");
   $("btnLogout").classList.toggle("hidden",m!=="live");
-  updateWriteUi();
+  renderHost(); updateWriteUi();
+}
+function renderHost(){
+  var h=S.meta||{}; $("hostInfo").textContent=(h.host?h.host:"")+(h.version?" · "+h.version:"");
 }
 function updateWriteUi(){
   var canWrite = S.mode==="live";
@@ -353,7 +421,7 @@ function updateWriteUi(){
   $("btnApply").disabled=!(S.write && Object.keys(S.staged).length);
 }
 function fillPrefixes(){
-  var set={}; S.data.forEach(function(i){set[prefixOf(i.name)]=(set[prefixOf(i.name)]||0)+1;});
+  var set={}; S.data.forEach(function(i){var p=prefixOf(i.name); set[p]=(set[p]||0)+1;});
   var cur=$("prefix").value, h='<option value="">All prefixes</option>';
   Object.keys(set).sort().forEach(function(p){h+='<option value="'+esc(p)+'">'+esc(p)+' ('+set[p]+')</option>';});
   $("prefix").innerHTML=h; $("prefix").value=set[cur]?cur:"";
@@ -388,11 +456,11 @@ function renderTable(){
   });
   $("tbody").innerHTML=h||'<tr><td colspan="4" class="muted">No matching variables.</td></tr>';
   var mods=S.data.filter(isMod).length, kbc=S.data.filter(function(i){return KB[i.name];}).length;
-  $("stats").textContent=rows.length+" shown · "+S.data.length+" total · "+mods+" non-default · "+kbc+" documented";
+  $("stats").innerHTML='<span class="dot"></span>'+rows.length+" shown · "+S.data.length+" total · "+mods+" non-default · "+kbc+" documented";
 }
 function renderDetail(){
-  var it=S.data.find(function(i){return i.name===S.selected;});
-  if(!it){$("detail").innerHTML='<h2>Details</h2><div class="muted">Select a variable to see explanation, best practice and edit options.</div>';return;}
+  var it=find(S.selected);
+  if(!it){$("detail").innerHTML='<span class="muted">Select a variable to see explanation, best practice and edit options.</span>';return;}
   var kb=KB[it.name], rg=parseRange(it.valueRange), staged=S.staged[it.name];
   var cur = staged!==undefined?staged:it.value, input;
   if(rg.type==="enum"){
@@ -400,22 +468,22 @@ function renderDetail(){
   } else {
     input='<input id="eVal" type="text" value="'+esc(cur)+'" style="flex:1;min-width:160px">';
   }
-  var h='<h2 class="mono">'+esc(it.name)+'</h2>'+
+  var h='<div class="mono" style="font-weight:bold;margin-bottom:6px">'+esc(it.name)+'</div>'+
     '<div class="kv"><div>Current</div><div class="mono">'+esc(it.value)+'</div>'+
     '<div>Default</div><div class="mono">'+esc(it.defaultValue)+'</div>'+
     '<div>Value range</div><div class="mono">'+esc(it.valueRange||"–")+'</div>'+
-    '<div>scfConfig</div><div class="mono">'+esc(it.scfConfig==null?"–":it.scfConfig)+'</div></div>';
+    '<div>scfConfig</div><div class="mono">'+esc(it.scfConfig||"–")+'</div></div>';
   if(kb){
     h+='<h3>Description</h3><div>'+esc(kb.desc)+'</div>'+
        '<h3>Best practice</h3><div>'+esc(kb.bp)+'</div>'+
        '<h3>Risk / restart</h3><div><span class="badge r-'+kb.risk+'">risk: '+kb.risk+'</span><span class="badge">restart: '+esc(kb.restart)+'</span></div>';
-    if(kb.related.length) h+='<h3>Related</h3><div>'+kb.related.map(function(r){return '<a href="#" data-goto="'+esc(r)+'" class="mono" style="color:var(--accent);margin-right:8px">'+esc(r)+'</a>';}).join("")+'</div>';
+    if(kb.related.length) h+='<h3>Related</h3><div>'+kb.related.map(function(r){return '<a href="#" data-goto="'+esc(r)+'" class="mono" style="margin-right:8px">'+esc(r)+'</a>';}).join("")+'</div>';
     h+='<div class="note">KB status: draft – verify against F5 K-articles / manuals for your TMOS version.</div>';
   } else {
     h+='<h3>Description</h3><div class="muted">'+esc(KB_GENERIC)+'</div>';
   }
   h+='<h3>Change</h3><div class="row">'+input+'<button id="eStage" class="primary">Stage</button>'+
-     (it.defaultValue!=null&&it.defaultValue!==""?'<button id="eDefault">Default</button>':'')+
+     (it.defaultValue!==""?'<button id="eDefault">Default</button>':'')+
      (staged!==undefined?'<button id="eUnstage">Unstage</button>':'')+'</div><div id="eErr" class="err"></div>';
   $("detail").innerHTML=h;
 }
@@ -425,7 +493,7 @@ function renderStaged(){
   if(!keys.length){$("stagedList").innerHTML="No changes staged.";}
   else{
     $("stagedList").innerHTML=keys.map(function(k){
-      var it=S.data.find(function(i){return i.name===k;});
+      var it=find(k);
       return '<div class="staged-item"><span class="mono">'+esc(k)+'<br><span class="muted">'+esc(it?it.value:"?")+'</span> → '+esc(S.staged[k])+'</span>'+
              '<button data-unstage="'+esc(k)+'">✕</button></div>';
     }).join("");
@@ -442,10 +510,10 @@ function normalize(items){
       valueRange:i.valueRange||"",scfConfig:i.scfConfig==null?"":String(i.scfConfig)};
   });
 }
-function loadData(items,mode){
-  S.data=normalize(items); S.staged={}; S.selected=null;
+function loadData(items,mode,meta){
+  S.data=normalize(items); S.staged={}; S.selected=null; S.meta=meta||{};
   setMode(mode); fillPrefixes(); renderAll();
-  $("exportOut").classList.add("hidden");
+  $("exportOut").classList.add("hidden"); $("xOut").classList.add("hidden");
 }
 function parseTmsh(txt){
   var out=[], re=/sys db\s+(\S+)\s*\{([\s\S]*?)\n\}/g, m;
@@ -454,7 +522,6 @@ function parseTmsh(txt){
     var f=function(k){var r=new RegExp("^\\s*"+k+"\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|\\S+)","m").exec(body);
       if(!r) return undefined; var v=r[1]; if(v[0]==='"') v=v.slice(1,-1).replace(/\\"/g,'"'); return v;};
     it.value=f("value"); it.defaultValue=f("default-value"); it.valueRange=f("value-range"); it.scfConfig=f("scf-config");
-    if(it.value===undefined){ /* short format: sys db x { value "y" } */ }
     out.push(it);
   }
   return out;
@@ -465,11 +532,12 @@ function parseImport(txt){
     var j=JSON.parse(txt);
     var items=Array.isArray(j)?j:(j.items||(j.name?[j]:null));
     if(!items) throw new Error("JSON has no 'items' array.");
-    return items;
+    var meta=(j&&j.meta)?{host:j.meta.host||"",version:j.meta.version||"",exported:j.meta.exported||""}:{};
+    return {items:items,meta:meta};
   }
   var t=parseTmsh(txt);
   if(!t.length) throw new Error("No 'sys db' blocks found.");
-  return t;
+  return {items:t,meta:{}};
 }
 
 /* ---------------------------- REST client --------------------------- */
@@ -486,9 +554,23 @@ function api(method,path,body){
       });
     });
 }
+function fetchMeta(){
+  var meta={host:"",version:""};
+  return api("GET","/mgmt/tm/sys/global-settings").then(function(j){meta.host=(j&&j.hostname)||"";},function(){})
+    .then(function(){return api("GET","/mgmt/tm/sys/version");})
+    .then(function(j){
+      try{ var e=j.entries[Object.keys(j.entries)[0]].nestedStats.entries;
+        meta.version=(e.Product?e.Product.description+" ":"")+(e.Version?e.Version.description:"")+(e.Build?" build "+e.Build.description:"");
+      }catch(x){}
+    },function(){}).then(function(){return meta;});
+}
 function loadLive(){
   return api("GET","/mgmt/tm/sys/db").then(function(j){
-    loadData((j&&j.items)||[],"live"); log("Loaded "+S.data.length+" variables from device.");
+    var items=(j&&j.items)||[];
+    return fetchMeta().then(function(meta){
+      loadData(items,"live",meta); log("Loaded "+S.data.length+" variables from device.");
+    });
+  }).then(function(){
     return api("GET","/mgmt/shared/sysdb-explorer").then(function(){S.auditAvailable=true;log("Audit extension available.");})
       .catch(function(){S.auditAvailable=false;log("Audit extension not reachable – changes are logged locally only.");});
   });
@@ -496,13 +578,17 @@ function loadLive(){
 function login(u,p,prov){
   return api("POST","/mgmt/shared/authn/login",{username:u,password:p,loginProviderName:prov||"tmos"})
     .then(function(j){ if(!j||!j.token||!j.token.token) throw new Error("No token returned.");
-      S.token=j.token.token; S.useSession=false; log("Token acquired for user "+u+"."); });
+      S.token=j.token.token; log("Token acquired for user "+u+"."); });
+}
+function dropToken(){
+  var t=S.token; S.token=null;
+  if(!t) return Promise.resolve();
+  return fetch("/mgmt/shared/authz/tokens/"+encodeURIComponent(t),{method:"DELETE",headers:{"X-F5-Auth-Token":t},credentials:"same-origin"})
+    .catch(function(){});
 }
 function logout(){
-  var t=S.token; S.token=null;
-  var done=function(){S.write=false;$("fWrite").checked=false;loadData(DEMO,"demo");log("Logged out, demo data loaded.");};
-  if(t){ fetch("/mgmt/shared/authz/tokens/"+encodeURIComponent(t),{method:"DELETE",headers:{"X-F5-Auth-Token":t},credentials:"same-origin"})
-    .catch(function(){}).then(done); } else done();
+  dropToken().then(function(){S.write=false;$("fWrite").checked=false;
+    loadData(DEMO,"demo",{host:"demo-bigip-01",version:"demo"});log("Logged out, demo data loaded.");});
 }
 function audit(entry){
   if(!S.auditAvailable) return Promise.resolve();
@@ -510,14 +596,13 @@ function audit(entry){
 }
 function applyStaged(){
   var keys=Object.keys(S.staged); if(!keys.length) return;
-  var summary=keys.map(function(k){var it=S.data.find(function(i){return i.name===k;});
-    return k+": "+(it?it.value:"?")+" → "+S.staged[k];}).join("\n");
+  var summary=keys.map(function(k){var it=find(k); return k+": "+(it?it.value:"?")+" → "+S.staged[k];}).join("\n");
   if(!confirm("Apply "+keys.length+" change(s) to the device?\n\n"+summary+"\n\nConfirm that a UCS backup exists and the change is approved.")) return;
   $("btnApply").disabled=true;
   var chain=Promise.resolve(), ok=0, fail=0;
   keys.forEach(function(k){
     chain=chain.then(function(){
-      var it=S.data.find(function(i){return i.name===k;}), oldV=it?it.value:"", newV=S.staged[k];
+      var it=find(k), oldV=it?it.value:"", newV=S.staged[k];
       return api("PATCH","/mgmt/tm/sys/db/"+encodeURIComponent(k),{value:newV}).then(function(j){
         if(it) it.value=(j&&j.value!=null)?String(j.value):newV;
         delete S.staged[k]; ok++; log("Applied "+k+" = "+newV);
@@ -529,28 +614,116 @@ function applyStaged(){
     alert(ok+" applied, "+fail+" failed. Check whether a service restart is required for the changed variables (see KB).");});
 }
 
-/* ------------------------------ exports ----------------------------- */
+/* ------------------------ staged change exports ---------------------- */
 function exportCmds(){
   var keys=Object.keys(S.staged); if(!keys.length){return "# no staged changes";}
   var a=["# Apply ("+new Date().toISOString()+")"], r=["","# Rollback"];
-  keys.forEach(function(k){var it=S.data.find(function(i){return i.name===k;});
+  keys.forEach(function(k){var it=find(k);
     a.push("tmsh modify sys db "+k+" value "+tmshQuote(S.staged[k]));
     r.push("tmsh modify sys db "+k+" value "+tmshQuote(it?it.value:""));});
   return a.concat(["","# Verify"],keys.map(function(k){return "tmsh list sys db "+k+" all-properties";}),r).join("\n");
 }
-function exportMd(){
+function exportChangeMd(){
   var keys=Object.keys(S.staged);
-  var l=["# Change record – sys db","","Date: "+new Date().toISOString(),"Source: "+S.mode,"",
+  var l=["# Change record – sys db","","Date: "+new Date().toISOString(),"Host: "+(S.meta.host||"n/a")+" ("+(S.meta.version||"n/a")+")","Source: "+S.mode,"",
     "| Variable | Current | New | Default | Risk | Restart |","|---|---|---|---|---|---|"];
-  keys.forEach(function(k){var it=S.data.find(function(i){return i.name===k;})||{},kb=KB[k];
+  keys.forEach(function(k){var it=find(k)||{},kb=KB[k];
     l.push("| `"+k+"` | `"+it.value+"` | `"+S.staged[k]+"` | `"+(it.defaultValue||"")+"` | "+(kb?kb.risk:"unknown")+" | "+(kb?kb.restart:"unknown")+" |");});
   l.push("","## Preconditions","- [ ] Change approved","- [ ] UCS backup created","- [ ] Maintenance window (if restart required)","- [ ] HA peer behaviour checked","","## Commands","```",exportCmds(),"```");
   return l.join("\n");
 }
-function showExport(t){var o=$("exportOut");o.textContent=t;o.classList.remove("hidden");
-  if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){log("Copied to clipboard.");},function(){});}
+function showExport(t){var o=$("exportOut");o.textContent=t;o.classList.remove("hidden");copy(t);}
+function copy(t){ if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){log("Copied to clipboard.");},function(){log("Clipboard not available.");}); }
+
+/* --------------------------- settings export ------------------------- */
+function radio(n){var e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:"";}
+function exportSet(){
+  var sc=radio("xScope");
+  if(sc==="view") return filtered();
+  return S.data.filter(function(i){ return sc==="mod"?isMod(i):sc==="kb"?!!KB[i.name]:true; })
+    .slice().sort(function(a,b){return a.name<b.name?-1:a.name>b.name?1:0;});
+}
+function masker(){
+  if(!$("xMask").checked) return function(it){return it.value;};
+  var re; try{ re=new RegExp($("xMaskPat").value||"$^","i"); }catch(e){ re=/$^/; }
+  return function(it){ return re.test(it.name)?"********":it.value; };
+}
+function stamp(){var d=new Date(),p=function(n){return (n<10?"0":"")+n;};
+  return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes());}
+function safeName(s){return String(s||"bigip").replace(/[^A-Za-z0-9._-]+/g,"_");}
+function csvCell(v){ v=String(v==null?"":v);
+  if(/^[=+@\t\r]/.test(v) || /^-(?!\d+$)/.test(v)) v="'"+v;                   /* CSV/formula injection guard */
+  return '"'+v.replace(/"/g,'""')+'"'; }
+
+function buildExport(){
+  var set=exportSet(), fmt=radio("xFmt"), withKb=$("xKb").checked, withMeta=$("xMeta").checked,
+      mv=masker(), now=new Date().toISOString(), meta=S.meta||{}, out="", ext="txt", mime="text/plain";
+  var masked = $("xMask").checked;
+  if(fmt==="json"){
+    var obj={};
+    if(withMeta) obj.meta={tool:"TMOS sys db Explorer",toolVersion:VERSION,exported:now,source:S.mode,
+      host:meta.host||"",version:meta.version||"",scope:radio("xScope"),count:set.length,masked:masked};
+    obj.kind="tm:sys:db:dbcollectionstate";
+    obj.items=set.map(function(i){
+      var o={name:i.name,value:mv(i),defaultValue:i.defaultValue,valueRange:i.valueRange,scfConfig:i.scfConfig};
+      if(withKb&&KB[i.name]) o.kb={description:KB[i.name].desc,bestPractice:KB[i.name].bp,risk:KB[i.name].risk,restart:KB[i.name].restart,status:"draft"};
+      return o;});
+    out=JSON.stringify(obj,null,2); ext="json"; mime="application/json";
+  } else if(fmt==="csv"){
+    var hdr=["name","value","defaultValue","nonDefault","valueRange","scfConfig"];
+    if(withKb) hdr=hdr.concat(["risk","restart","description","bestPractice"]);
+    var lines=[];
+    if(withMeta) lines.push("# host="+(meta.host||"")+"; version="+(meta.version||"")+"; exported="+now+"; source="+S.mode);
+    lines.push(hdr.join(";"));
+    set.forEach(function(i){var kb=KB[i.name]||{}, r=[i.name,mv(i),i.defaultValue,isMod(i)?"yes":"no",i.valueRange,i.scfConfig];
+      if(withKb) r=r.concat([kb.risk||"",kb.restart||"",kb.desc||"",kb.bp||""]);
+      lines.push(r.map(csvCell).join(";"));});
+    out="\ufeff"+lines.join("\r\n"); ext="csv"; mime="text/csv";
+  } else if(fmt==="tmsh"){
+    var mods=set.filter(isMod), l=[];
+    l.push("# sys db baseline – non-default values","# Review every line before use. Values are device-specific.");
+    if(withMeta) l.push("# host: "+(meta.host||"n/a"),"# version: "+(meta.version||"n/a"),"# exported: "+now,"# source: "+S.mode);
+    l.push("# entries: "+mods.length+" of "+set.length+" in scope","");
+    mods.forEach(function(i){
+      var kb=KB[i.name];
+      if(withKb) l.push("# "+(kb?("risk "+kb.risk+", restart: "+kb.restart):"undocumented – verify before use")+"  (default: "+i.defaultValue+")");
+      l.push((mv(i)==="********"?"# MASKED: ":"")+"tmsh modify sys db "+i.name+" value "+tmshQuote(mv(i)));
+    });
+    out=l.join("\n")+"\n"; ext="sh";
+  } else {
+    var md=["# sys db report",""];
+    if(withMeta) md.push("| | |","|---|---|","| Host | "+(meta.host||"n/a")+" |","| Version | "+(meta.version||"n/a")+" |",
+      "| Exported | "+now+" |","| Source | "+S.mode+" |","| Variables in scope | "+set.length+" |",
+      "| Non-default | "+set.filter(isMod).length+" |","");
+    md.push("## Non-default values","");
+    var nd=set.filter(isMod);
+    if(!nd.length) md.push("_None in scope._");
+    else { md.push("| Variable | Value | Default"+(withKb?" | Risk | Best practice":"")+" |","|---|---|---"+(withKb?"|---|---":"")+"|");
+      nd.forEach(function(i){var kb=KB[i.name];
+        md.push("| `"+i.name+"` | `"+mv(i)+"` | `"+i.defaultValue+"`"+(withKb?" | "+(kb?kb.risk:"–")+" | "+(kb?kb.bp.replace(/\|/g,"/"):"undocumented")+"":"")+" |");}); }
+    md.push("","## All variables in scope","","| Variable | Value | Default |","|---|---|---|");
+    set.forEach(function(i){md.push("| `"+i.name+"` | `"+mv(i)+"` | `"+i.defaultValue+"` |");});
+    if(withKb) md.push("","_KB entries are drafts – verify against F5 documentation for the target TMOS version._");
+    out=md.join("\n")+"\n"; ext="md"; mime="text/markdown";
+  }
+  return {text:out,ext:ext,mime:mime,count:set.length,
+    filename:"sysdb_"+safeName(meta.host||S.mode)+"_"+stamp()+"."+ext};
+}
+function download(x){
+  var blob=new Blob([x.text],{type:x.mime+";charset=utf-8"}), url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download=x.filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},1500);
+  log("Exported "+x.count+" variables → "+x.filename);
+}
 
 /* ------------------------------ events ------------------------------ */
+function setView(v){
+  document.querySelectorAll(".subbar button").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-view")===v);});
+  $("viewVars").classList.toggle("hidden",v!=="vars"); $("viewExport").classList.toggle("hidden",v!=="export");
+  $("crumbView").textContent=v==="vars"?"Variables":"Export";
+}
+document.querySelectorAll(".subbar button").forEach(function(b){b.addEventListener("click",function(){setView(b.getAttribute("data-view"));});});
+
 ["q","prefix","fMod","fKb"].forEach(function(id){$(id).addEventListener("input",renderTable);});
 $("fWrite").addEventListener("change",function(){
   if(this.checked && !confirm("Enable write mode? Staged changes can then be applied to the live device.")){this.checked=false;}
@@ -562,8 +735,8 @@ $("tbody").addEventListener("click",function(e){var tr=e.target.closest("tr[data
   S.selected=tr.getAttribute("data-n"); renderTable(); renderDetail();});
 $("detail").addEventListener("click",function(e){
   var g=e.target.getAttribute("data-goto");
-  if(g){e.preventDefault(); if(S.data.some(function(i){return i.name===g;})){S.selected=g;renderTable();renderDetail();} return;}
-  var it=S.data.find(function(i){return i.name===S.selected;}); if(!it) return;
+  if(g){e.preventDefault(); if(find(g)){S.selected=g;renderTable();renderDetail();} return;}
+  var it=find(S.selected); if(!it) return;
   if(e.target.id==="eDefault"){ $("eVal").value=it.defaultValue; }
   if(e.target.id==="eUnstage"){ delete S.staged[it.name]; renderAll(); }
   if(e.target.id==="eStage"){
@@ -576,16 +749,22 @@ $("detail").addEventListener("click",function(e){
 $("stagedList").addEventListener("click",function(e){var k=e.target.getAttribute("data-unstage"); if(k){delete S.staged[k];renderAll();}});
 $("btnClear").addEventListener("click",function(){S.staged={};renderAll();$("exportOut").classList.add("hidden");});
 $("btnExportCmd").addEventListener("click",function(){showExport(exportCmds());});
-$("btnExportMd").addEventListener("click",function(){showExport(exportMd());});
+$("btnExportMd").addEventListener("click",function(){showExport(exportChangeMd());});
 $("btnApply").addEventListener("click",applyStaged);
-$("btnDemo").addEventListener("click",function(){ if(S.token) logout(); else {loadData(DEMO,"demo");log("Demo data loaded.");}});
+$("btnDemo").addEventListener("click",function(){ if(S.token) logout(); else {loadData(DEMO,"demo",{host:"demo-bigip-01",version:"demo"});log("Demo data loaded.");}});
 $("btnLogout").addEventListener("click",logout);
+
+$("xPreview").addEventListener("click",function(){var x=buildExport(),o=$("xOut");
+  o.textContent=x.text.length>200000?x.text.slice(0,200000)+"\n… (preview truncated)":x.text; o.classList.remove("hidden");
+  $("xInfo").textContent=x.count+" variables · "+x.filename;});
+$("xDownload").addEventListener("click",function(){var x=buildExport(); download(x); $("xInfo").textContent="Downloaded "+x.filename;});
+$("xCopy").addEventListener("click",function(){var x=buildExport(); copy(x.text); $("xInfo").textContent="Copied "+x.count+" variables";});
 
 $("btnConnect").addEventListener("click",function(){$("cErr").textContent="";$("dlgConnect").showModal();});
 $("cCancel").addEventListener("click",function(){$("dlgConnect").close();});
 $("cSession").addEventListener("click",function(){
   $("cErr").textContent="Loading…"; S.token=null;
-  loadLive().then(function(){S.useSession=true;$("dlgConnect").close();})
+  loadLive().then(function(){$("dlgConnect").close();})
     .catch(function(e){$("cErr").textContent="Session not usable ("+e.message+"). Use username/password.";});
 });
 $("cOk").addEventListener("click",function(){
@@ -603,15 +782,15 @@ $("iCancel").addEventListener("click",function(){$("dlgImport").close();});
 $("iFile").addEventListener("change",function(){var f=this.files[0]; if(!f) return;
   var r=new FileReader(); r.onload=function(){$("iText").value=r.result;}; r.readAsText(f);});
 $("iOk").addEventListener("click",function(){
-  try{ var items=parseImport($("iText").value);
-    if(S.token) { S.token=null; }
-    loadData(items,"import"); log("Imported "+S.data.length+" variables."); $("dlgImport").close(); $("iText").value="";
+  try{ var res=parseImport($("iText").value);
+    dropToken();
+    loadData(res.items,"import",res.meta); log("Imported "+S.data.length+" variables."); $("dlgImport").close(); $("iText").value="";
   }catch(e){$("iErr").textContent=e.message;}
 });
 window.addEventListener("beforeunload",function(e){ if(Object.keys(S.staged).length){e.preventDefault();e.returnValue="";} });
 
 /* init */
-loadData(DEMO,"demo"); log("Ready. Demo data loaded.");
+loadData(DEMO,"demo",{host:"demo-bigip-01",version:"demo"}); log("Ready. Demo data loaded.");
 })();
 </script>
 </body>

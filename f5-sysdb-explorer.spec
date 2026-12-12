@@ -1,6 +1,6 @@
 Summary: TMOS sys db Explorer - iApps LX package (UI + audit extension)
 Name: f5-sysdb-explorer
-Version: 0.1.0
+Version: 0.2.0
 Release: 1
 BuildArch: noarch
 Group: Development/Tools
@@ -15,7 +15,8 @@ Packager: internal
 %description
 Web UI to read TMOS sys db variables via iControl REST, show curated
 explanations/best practices and apply controlled changes. Includes an
-iControl LX worker at /mgmt/shared/sysdb-explorer for audit logging.
+iControl LX worker at /mgmt/shared/sysdb-explorer for audit logging
+and Applications LX registration.
 
 %prep
 rm -rf %{_builddir}/%{name}-%{version}
