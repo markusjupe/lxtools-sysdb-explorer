@@ -175,6 +175,7 @@
         <button id="btnExportMd">Change record</button>
         <button id="btnClear" class="danger">Clear</button>
       </div>
+      <div id="applyHint" class="muted" style="font-size:12px;margin-top:6px"></div>
       <pre id="exportOut" class="hidden"></pre>
     </div></div>
 
@@ -390,7 +391,12 @@ function updateWriteUi(){
   $("fWrite").disabled=!canWrite;
   if(!canWrite){ $("fWrite").checked=false; S.write=false; }
   $("writeBanner").classList.toggle("hidden",!S.write);
-  $("btnApply").disabled=!(S.write && Object.keys(S.staged).length);
+  var pending=Object.keys(S.staged).length;
+  $("btnApply").disabled=!(S.write && pending);
+  $("applyHint").textContent = !pending ? "" : !canWrite
+    ? "Apply needs live data from the device (not available in import mode)."
+    : !S.write ? "Changes are staged. Tick \"write mode\" in the toolbar above to enable Apply to device."
+    : "";
 }
 function fillPrefixes(){
   var set={}; S.data.forEach(function(i){var p=prefixOf(i.name); set[p]=(set[p]||0)+1;});
