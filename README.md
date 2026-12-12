@@ -68,7 +68,7 @@ https://<bigip>/iapps/f5-sysdb-explorer/index.html      ← presentation (static
 ```
 
 - The worker **does not change any configuration itself.** All changes go through the standard REST API, using the session and role of the logged-in user.
-- On start, the worker registers an iApps LX block "F5 TMOS sys db Explorer" (noop processor) so the UI appears under *Applications LX*.
+- On start, the worker registers an iApps LX block "TMOS - sys db Explorer" (noop processor) so the UI appears under *Applications LX*.
 
 ## Requirements
 
@@ -87,7 +87,7 @@ Tested by the author in a lab. Compatibility with other TMOS versions must be ve
    touch /var/config/rest/iapps/enable
    ```
 2. **iApps › Package Management LX › Import** → select the RPM → **Upload**
-3. After about 10 seconds, **iApps › Application Services › Applications LX › F5 TMOS sys db Explorer** appears
+3. After about 10 seconds, **iApps › Application Services › Applications LX › TMOS - sys db Explorer** appears
 
 ### Option B – CLI (recommended)
 
@@ -109,7 +109,7 @@ curl -sku admin https://localhost/mgmt/shared/sysdb-explorer
 
 > Note: on newer TMOS versions, `restcurl` without `-u` sends no authentication (401). Therefore use `curl -u` against `localhost`.
 
-Open it via GUI → *Applications LX* → **F5 TMOS sys db Explorer**, or directly at `https://<bigip>/iapps/f5-sysdb-explorer/index.html`.
+Open it via GUI → *Applications LX* → **TMOS - sys db Explorer**, or directly at `https://<bigip>/iapps/f5-sysdb-explorer/index.html`.
 
 ## Update and uninstall
 
