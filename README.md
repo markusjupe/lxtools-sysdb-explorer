@@ -9,8 +9,8 @@
 
 TMOS sys db Explorer is a web UI that runs on the BIG-IP itself. It shows every `sys db` variable with its current value, default, valid range and a short explanation, and lets you stage, review and apply changes, or export the settings as JSON, CSV, tmsh or Markdown.
 
-- **Runs on:** BIG-IP 21.1 (other TMOS versions untested) as an iApps LX package, opened from *Applications LX*
-- **Uses:** the existing GUI session and the user's own role. No separate login, no stored credentials
+- **Runs on:** BIG-IP 21.1 and 17.5.1 as an iApps LX package, opened from *Applications LX*
+- **Uses:** the existing GUI session of an administrator. No separate login, no stored credentials
 - **Status:** version 1.0.2, tested in a lab. Community project, not an F5 product and not supported by F5
 
 ![Variables view](docs/F5_TMOS_SYS_DB_EXPLORER_iAppsLX_Variables.png)
@@ -82,9 +82,9 @@ https://<bigip>/iapps/TMOS-sys-db-explorer/index.html      ← presentation (sta
 
 - BIG-IP with iControl LX / iApps LX (restnoded)
 - Admin access (Bash/SSH) for installation via CLI, or access to *Package Management LX* in the GUI
-- A role with read access for viewing; an administrator role for changes
+- An administrator login (BIG-IP *Administrator* role) is required
 
-Tested by the author in a lab. Compatibility with other TMOS versions must be verified before use.
+Tested by the author in a lab on TMOS 21.1.0.4 and 17.5.1. Compatibility with other TMOS versions must be verified before use.
 
 ## Installation
 
