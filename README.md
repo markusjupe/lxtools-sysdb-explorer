@@ -1,6 +1,6 @@
-# TMOS sys db Explorer
+# F5 TMOS sys db Explorer
 
-**Web-UI zum Lesen, Bewerten, Ändern und Exportieren der BigDB-Variablen (`sys db`) einer F5 BIG-IP – als iApps-LX-Paket direkt auf dem Gerät.**
+**Web UI to read, evaluate, change and export the BigDB variables (`sys db`) of an F5 BIG-IP – as an iApps LX package installed directly on the device.**
 
 > **For lab / debug use only.** Community tool – not an F5 product and not supported by F5.
 > Authored by **Markus Jupe**.
@@ -10,250 +10,239 @@
 | | |
 |---|---|
 | Version | 1.0.0 |
-| Paket | `f5-sysdb-explorer-1.0.0-1.noarch.rpm` |
-| Typ | iApps LX / iControl LX Extension (Presentation + Node.js Worker) |
-| Oberfläche | Englisch, eingebettet in die BIG-IP-GUI (iApps › Application Services › Applications LX) |
-| Authentifizierung | bestehende Session der BIG-IP-GUI (kein eigener Login) |
+| Package | `f5-sysdb-explorer-1.0.0-1.noarch.rpm` |
+| Type | iApps LX / iControl LX extension (presentation + Node.js worker) |
+| User interface | English, embedded in the BIG-IP GUI (iApps › Application Services › Applications LX) |
+| Authentication | existing session of the BIG-IP GUI (no separate login) |
 
 ---
 
-## Inhalt
+## Contents
 
-1. [Funktionen](#funktionen)
-2. [Architektur](#architektur)
-3. [Voraussetzungen](#voraussetzungen)
+1. [Features](#features)
+2. [Architecture](#architecture)
+3. [Requirements](#requirements)
 4. [Installation](#installation)
-5. [Update und Deinstallation](#update-und-deinstallation)
-6. [Bedienung](#bedienung)
-7. [Export-Formate](#export-formate)
-8. [Knowledge Base](#knowledge-base)
-9. [Sicherheit](#sicherheit)
+5. [Update and uninstall](#update-and-uninstall)
+6. [Usage](#usage)
+7. [Export formats](#export-formats)
+8. [Knowledge base](#knowledge-base)
+9. [Security](#security)
 10. [Troubleshooting](#troubleshooting)
-11. [Build aus dem Quellcode](#build-aus-dem-quellcode)
-12. [Projektstruktur](#projektstruktur)
-13. [Changelog](#changelog)
-14. [Haftungsausschluss](#haftungsausschluss)
+11. [Build from source](#build-from-source)
+12. [Project structure](#project-structure)
+13. [Disclaimer](#disclaimer)
 
 ---
 
-## Funktionen
+## Features
 
-- **Live-Ansicht aller `sys db`-Variablen** über iControl REST (`GET /mgmt/tm/sys/db`) inklusive `defaultValue`, `valueRange` und `scfConfig`
-- **Suche und Filter:** Freitext (Name, Wert, Beschreibung), Präfix (z. B. `tm`, `ui`, `restjavad`), „non-default only“, „documented only“
-- **Knowledge Base (Englisch)** für ausgewählte Variablen: Description, Best Practice, Risiko (low/medium/high), Restart-Hinweis, verwandte Variablen
-- **Kontrollierte Änderungen:**
-  - Validierung gegen `valueRange` (Integer min/max, Enum-Auswahl, String)
-  - Staging mit Diff (alt → neu), Übernahme nur im *Write Mode* und nach Bestätigung
-  - Generierung von tmsh-Apply-, Verify- und Rollback-Befehlen sowie eines Change Records (Markdown)
-- **Audit-Log:** Jede angewendete Änderung wird vom Worker in `/var/log/restnoded/restnoded.log` protokolliert (User, Variable, alt, neu, Zeit)
-- **Export** der Einstellungen als JSON, CSV, tmsh-Skript oder Markdown-Report, wahlweise mit KB-Inhalten, Metadaten und maskierten Werten
-- **Import** von Exporten (`GET /mgmt/tm/sys/db`-JSON, eigener JSON-Export, `tmsh list sys db all-properties`) für Offline-Analysen; Schreiben ist dort gesperrt
-- **Integration in die BIG-IP-GUI:** Eintrag unter Applications LX, Farbschema der Configuration utility, Button „Open in new tab“
-- Hostname und TMOS-Version werden angezeigt und in Exporte übernommen
+- **Live view of all `sys db` variables** via iControl REST (`GET /mgmt/tm/sys/db`), including `defaultValue`, `valueRange` and `scfConfig`
+- **Search and filter:** free text (name, value, description), prefix (e.g. `tm`, `ui`, `restjavad`), "non-default only", "documented only"
+- **Knowledge base (English)** for selected variables: description, best practice, risk (low/medium/high), restart hint, related variables
+- **Controlled changes:**
+  - Validation against `valueRange` (integer min/max, enum selection, string)
+  - Staging with diff (old → new); applied only in *write mode* and after confirmation
+  - Generation of tmsh apply, verify and rollback commands, plus a change record (Markdown)
+- **Audit log:** every applied change is logged by the worker to `/var/log/restnoded/restnoded.log` (user, variable, old value, new value, time)
+- **Export** of settings as JSON, CSV, tmsh script or Markdown report, optionally with KB content, metadata and masked values
+- **Import** of exports (`GET /mgmt/tm/sys/db` JSON, this tool's JSON export, `tmsh list sys db all-properties`) for offline analysis; writing is disabled there
+- **Integration into the BIG-IP GUI:** entry under Applications LX, color scheme of the Configuration utility, "Open in new tab" button
+- Hostname and TMOS version are displayed and included in exports
 
-## Architektur
+## Architecture
 
 ```
-Browser (BIG-IP GUI-Session)
-   │  same origin, Session-Cookie
+Browser (BIG-IP GUI session)
+   │  same origin, session cookie
    ▼
-https://<bigip>/iapps/f5-sysdb-explorer/index.html      ← Presentation (statisches HTML/CSS/JS)
+https://<bigip>/iapps/f5-sysdb-explorer/index.html      ← presentation (static HTML/CSS/JS)
    │
-   ├── GET    /mgmt/tm/sys/db                            ← Variablen lesen
-   ├── PATCH  /mgmt/tm/sys/db/<name>  {"value": "..."}   ← Variable ändern (Rolle des Users)
-   ├── GET    /mgmt/tm/sys/global-settings, /sys/version ← Hostname, Version
-   └── /mgmt/shared/sysdb-explorer                       ← eigener iControl LX Worker
-          GET    Status / Registrierung
-          POST   Audit-Eintrag → restnoded.log
-          DELETE Applications-LX-Eintrag entfernen
+   ├── GET    /mgmt/tm/sys/db                            ← read variables
+   ├── PATCH  /mgmt/tm/sys/db/<name>  {"value": "..."}   ← change a variable (under the user's role)
+   ├── GET    /mgmt/tm/sys/global-settings, /sys/version ← hostname, version
+   └── /mgmt/shared/sysdb-explorer                       ← own iControl LX worker
+          GET    status / registration
+          POST   audit entry → restnoded.log
+          DELETE remove the Applications LX entry
 ```
 
-- Der Worker **ändert selbst keine Konfiguration.** Alle Änderungen laufen über die Standard-REST-API mit der Session und Rolle des angemeldeten Users.
-- Beim Start registriert der Worker einen iApps-LX-Block „TMOS sys db Explorer“ (noop-Processor), damit die UI unter *Applications LX* erscheint.
+- The worker **does not change any configuration itself.** All changes go through the standard REST API, using the session and role of the logged-in user.
+- On start, the worker registers an iApps LX block "F5 TMOS sys db Explorer" (noop processor) so the UI appears under *Applications LX*.
 
-## Voraussetzungen
+## Requirements
 
-- BIG-IP mit iControl LX / iApps LX (restnoded)
-- Admin-Zugang (Bash/SSH) für die Installation per CLI oder Zugriff auf *Package Management LX* in der GUI
-- Rolle mit Lesezugriff für die Anzeige, Administrator für Änderungen
+- BIG-IP with iControl LX / iApps LX (restnoded)
+- Admin access (Bash/SSH) for installation via CLI, or access to *Package Management LX* in the GUI
+- A role with read access for viewing; an administrator role for changes
 
-Getestet vom Autor im Lab. Die Kompatibilität mit weiteren TMOS-Versionen ist vor dem Einsatz zu prüfen.
+Tested by the author in a lab. Compatibility with other TMOS versions must be verified before use.
 
 ## Installation
 
-### Variante A – GUI
+### Option A – GUI
 
-1. Menü einmalig freischalten (Bash auf der BIG-IP):
+1. Enable the menu once (Bash on the BIG-IP):
    ```bash
    touch /var/config/rest/iapps/enable
    ```
-2. **iApps › Package Management LX › Import** → RPM auswählen → **Upload**
-3. Nach ca. 10 Sekunden erscheint **iApps › Application Services › Applications LX › TMOS sys db Explorer**
+2. **iApps › Package Management LX › Import** → select the RPM → **Upload**
+3. After about 10 seconds, **iApps › Application Services › Applications LX › F5 TMOS sys db Explorer** appears
 
-### Variante B – CLI (empfohlen)
+### Option B – CLI (recommended)
 
 ```bash
-# 1. RPM auf die BIG-IP kopieren
+# 1. Copy the RPM to the BIG-IP
 scp f5-sysdb-explorer-1.0.0-1.noarch.rpm root@<bigip>:/var/config/rest/downloads/
 
-# 2. Auf der BIG-IP installieren (curl fragt nach dem Passwort)
+# 2. Install on the BIG-IP (curl prompts for the password)
 curl -sku admin -H "Content-Type: application/json" -X POST \
   https://localhost/mgmt/shared/iapp/package-management-tasks \
   -d '{"operation":"INSTALL","packageFilePath":"/var/config/rest/downloads/f5-sysdb-explorer-1.0.0-1.noarch.rpm"}'
 
-# 3. Status prüfen (id aus der Antwort) – erwartet: "status": "FINISHED"
+# 3. Check the status (id from the response) – expected: "status": "FINISHED"
 curl -sku admin https://localhost/mgmt/shared/iapp/package-management-tasks/<id>
 
-# 4. Worker und Applications-LX-Registrierung prüfen
+# 4. Check the worker and the Applications LX registration
 curl -sku admin https://localhost/mgmt/shared/sysdb-explorer
 ```
 
-> Hinweis: Auf neueren TMOS-Versionen sendet `restcurl` ohne `-u` keine Authentifizierung mehr (401). Daher `curl -u` gegen `localhost` verwenden.
+> Note: on newer TMOS versions, `restcurl` without `-u` sends no authentication (401). Therefore use `curl -u` against `localhost`.
 
-Aufruf: GUI → *Applications LX* → **TMOS sys db Explorer**, oder direkt `https://<bigip>/iapps/f5-sysdb-explorer/index.html`.
+Open it via GUI → *Applications LX* → **F5 TMOS sys db Explorer**, or directly at `https://<bigip>/iapps/f5-sysdb-explorer/index.html`.
 
-## Update und Deinstallation
+## Update and uninstall
 
-**Update:** alte Version deinstallieren, neue installieren, Seite mit Strg+F5 neu laden. Der Applications-LX-Eintrag bleibt erhalten und wird nicht doppelt angelegt.
+**Update:** uninstall the old version, install the new one, and reload the page with Ctrl+F5. The Applications LX entry is kept and is not created twice.
 
 ```bash
 curl -sku admin -H "Content-Type: application/json" -X POST \
   https://localhost/mgmt/shared/iapp/package-management-tasks \
-  -d '{"operation":"UNINSTALL","packageName":"<installierte Version, z. B. f5-sysdb-explorer-0.3.0-1.noarch>"}'
+  -d '{"operation":"UNINSTALL","packageName":"<installed version, e.g. f5-sysdb-explorer-0.3.0-1.noarch>"}'
 ```
 
-**Deinstallation:**
+**Uninstall:**
 
 ```bash
-# 1. Applications-LX-Eintrag entfernen
+# 1. Remove the Applications LX entry
 curl -sku admin -X DELETE https://localhost/mgmt/shared/sysdb-explorer
 
-# 2. Paket entfernen
+# 2. Remove the package
 curl -sku admin -H "Content-Type: application/json" -X POST \
   https://localhost/mgmt/shared/iapp/package-management-tasks \
   -d '{"operation":"UNINSTALL","packageName":"f5-sysdb-explorer-1.0.0-1.noarch"}'
 ```
 
-**HA:** Das Paket wird nicht per Config Sync verteilt. Auf jedem Peer separat installieren.
+**HA:** the package is not distributed by config sync. Install it separately on each peer.
 
-## Bedienung
+## Usage
 
 ### Variables
 
-| Element | Funktion |
+| Element | Function |
 |---|---|
-| Filterfeld, Präfix | Suche über Name, Wert und KB-Text |
-| non-default only | nur Variablen mit `value ≠ defaultValue` |
-| documented only | nur Variablen mit KB-Eintrag |
-| Tabelle | Klick auf eine Spalte sortiert, Klick auf eine Zeile öffnet die Details |
-| Details | Werte, Wertebereich, KB-Beschreibung, Best Practice, Risiko, Restart, verwandte Variablen |
-| Stage / Default / Unstage | Änderung vormerken, Default-Wert einsetzen, Vormerkung verwerfen |
-| write mode | aktiviert „Apply to device“ (nur mit Live-Daten) |
-| tmsh / rollback | Apply-, Verify- und Rollback-Befehle für die vorgemerkten Änderungen |
-| Change record | Markdown-Vorlage für den Change-Prozess (Checkliste: Freigabe, UCS, Wartungsfenster, HA) |
-| Reload from device | Daten neu laden (verwirft vorgemerkte Änderungen nach Rückfrage) |
-| Import | Export-Datei oder tmsh-Ausgabe offline analysieren |
-| Open in new tab | nur in der GUI eingebettet sichtbar; öffnet die Seite als eigene Seite |
+| Filter field, prefix | search over name, value and KB text |
+| non-default only | only variables with `value ≠ defaultValue` |
+| documented only | only variables with a KB entry |
+| Table | click a column header to sort, click a row to open the details |
+| Details | values, value range, KB description, best practice, risk, restart, related variables |
+| Stage / Default / Unstage | stage a change, set the default value, discard a staged change |
+| write mode | enables "Apply to device" (only with live data) |
+| tmsh / rollback | apply, verify and rollback commands for the staged changes |
+| Change record | Markdown template for the change process (checklist: approval, UCS, maintenance window, HA) |
+| Reload from device | reload data (discards staged changes after confirmation) |
+| Import | analyze an export file or tmsh output offline |
+| Open in new tab | only visible when embedded in the GUI; opens the page as its own page |
+| Info | lab/debug notice and author |
 
-**Empfohlener Ablauf für Änderungen:** UCS-Backup erstellen → Änderung vormerken → Change Record und Rollback exportieren → Freigabe → *write mode* → *Apply to device* → Restart-Hinweis der KB beachten → mit `tmsh list sys db <name> all-properties` prüfen.
+**Recommended workflow for changes:** create a UCS backup → stage the change → export the change record and rollback → approval → *write mode* → *Apply to device* → observe the KB restart hint → verify with `tmsh list sys db <name> all-properties`.
 
-## Export-Formate
+## Export formats
 
 ![Export view](docs/screenshot-export.png)
 
-| Format | Datei | Inhalt | Einsatz |
+| Format | File | Content | Use |
 |---|---|---|---|
-| JSON | `sysdb_<host>_<datum>.json` | `items[]` im REST-Format, optional `meta` und `kb` | Archiv, Vergleich, Re-Import |
-| CSV | `.csv` (UTF-8 mit BOM, Semikolon) | eine Zeile pro Variable, optional KB-Spalten | Excel, Auswertung |
-| tmsh | `.sh` | `tmsh modify sys db …` für alle Nicht-Default-Werte, kommentiert | Baseline, Dokumentation |
-| Markdown | `.md` | Metadaten, Nicht-Default-Tabelle mit Best Practice, Gesamtliste | Bericht, Wiki |
+| JSON | `sysdb_<host>_<date>.json` | `items[]` in REST format, optionally `meta` and `kb` | archive, comparison, re-import |
+| CSV | `.csv` (UTF-8 with BOM, semicolon) | one row per variable, optionally KB columns | Excel, analysis |
+| tmsh | `.sh` | `tmsh modify sys db …` for all non-default values, commented | baseline, documentation |
+| Markdown | `.md` | metadata, non-default table with best practice, full list | report, wiki |
 
-Optionen:
-- **Scope:** alle Variablen, aktueller Filter, nur Nicht-Default-Werte, nur dokumentierte Variablen
-- **Include KB** und **Include metadata** (Host, Version, Zeitstempel, Autor, Hinweis)
-- **Mask values:** Werte von Variablen, deren Name auf ein Regex passt, werden durch `********` ersetzt (Standard: `password|secret|key|token|community`)
-- CSV-Zellen werden gegen Formel-Injection geschützt (führende `=`, `+`, `@`, `-` …)
+Options:
+- **Scope:** all variables, current filter, non-default values only, documented variables only
+- **Include KB** and **Include metadata** (host, version, timestamp, author, notice)
+- **Mask values:** values of variables whose name matches a regex are replaced by `********` (default: `password|secret|key|token|community`)
+- CSV cells are protected against formula injection (leading `=`, `+`, `@`, `-` …)
 
-> tmsh-Skripte sind für Review und Baselining gedacht. Werte sind gerätespezifisch, deshalb jede Zeile prüfen, bevor sie auf einem anderen System ausgeführt wird.
+> tmsh scripts are intended for review and baselining. Values are device-specific, so check every line before running it on another system.
 
-## Knowledge Base
+## Knowledge base
 
-Kuratierte Einträge (Status **draft**) für 21 Variablen:
+Curated entries (status **draft**) for 21 variables:
 
 `ui.advisory.enabled`, `ui.advisory.text`, `ui.advisory.color`, `ui.system.preferences.recordsperscreen`, `bigpipe.displayservicenames`, `setup.run`, `dhclient.mgmt`, `systemauth.disablerootlogin`, `systemauth.primaryadminuser`, `config.auditing`, `liveinstall.saveconfig`, `liveinstall.moveconfig`, `tm.rejectunmatched`, `tm.maxrejectrate`, `connection.vlankeyed`, `tm.tcpsegmentationoffload`, `provision.extramb`, `restjavad.useextramb`, `icrd.timeout`, `restjavad.timeout`, `restnoded.timeout`
 
-- Die Inhalte sind Entwürfe ohne Gewähr. Vor jeder Entscheidung gegen die F5-K-Artikel und Manuals der eingesetzten TMOS-Version prüfen.
-- Default-Werte stammen immer live vom Gerät (`defaultValue`) und sind nicht in der KB hinterlegt.
-- Variablen ohne Eintrag gelten als *undocumented*: nur mit F5-Dokumentation oder nach Rücksprache mit dem F5 Support ändern.
-- Erweiterung: Objekt `KB` in `src/presentation/index.html`.
+- The content is draft material without warranty. Check it against the F5 K-articles and manuals for the TMOS version in use before any decision.
+- Default values always come live from the device (`defaultValue`) and are not stored in the KB.
+- Variables without an entry are considered *undocumented*: change them only with F5 documentation or after consulting F5 Support.
+- Extending it: the `KB` object in `src/presentation/index.html`.
 
-## Sicherheit
+## Security
 
-| Thema | Umsetzung |
+| Topic | Implementation |
 |---|---|
-| Authentifizierung | ausschließlich bestehende GUI-Session (same origin); keine Passwörter oder Tokens in der Seite |
-| Autorisierung | Rechte ergeben sich aus der BIG-IP-Rolle des Users; 401 und 403 werden klar angezeigt |
-| Schreibschutz | Standard read-only; Schreiben nur im *write mode*, mit doppelter Bestätigung und nur mit Live-Daten |
-| Nachvollziehbarkeit | Audit-Eintrag pro Änderung im restnoded-Log; Change Record und Rollback-Export |
-| Eingabevalidierung | Wertebereich clientseitig; Worker prüft Variablennamen und begrenzt Feldlängen |
-| Exporte | Maskierungsoption, Schutz gegen CSV-Injection, Hinweis auf Datenklassifizierung |
-| Code auf der Control Plane | kein F5-supporteter Code: Code-Review und Lab-Test vor jedem Einsatz |
+| Authentication | only the existing GUI session (same origin); no passwords or tokens in the page |
+| Authorization | rights come from the user's BIG-IP role; 401 and 403 are shown clearly |
+| Write protection | read-only by default; writing only in *write mode*, with double confirmation and only with live data |
+| Traceability | audit entry per change in the restnoded log; change record and rollback export |
+| Input validation | value range checked client-side; the worker checks variable names and limits field lengths |
+| Exports | masking option, protection against CSV injection, notice on data classification |
+| Code on the control plane | not F5-supported code: code review and lab testing before every use |
 
-Relevante Prüfpunkte, z. B. ISO/IEC 27001:2022 A.8.9 (Configuration management), A.8.15 (Logging), A.8.32 (Change management).
+Relevant control references, e.g. ISO/IEC 27001:2022 A.8.9 (configuration management), A.8.15 (logging), A.8.32 (change management).
 
 ## Troubleshooting
 
-| Symptom | Ursache / Lösung |
+| Symptom | Cause / solution |
 |---|---|
-| `401 … no user authentication header` bei `restcurl` | `curl -sku admin https://localhost/mgmt/...` verwenden |
-| Paket nicht unter *Applications LX* | ca. 10 s warten; `GET /mgmt/shared/sysdb-explorer` → `applicationsLx.error` prüfen; Log: `grep sysdb-explorer /var/log/restnoded/restnoded.log` |
-| Roter Hinweis „Not authenticated“ | GUI-Session abgelaufen → in der Configuration utility neu anmelden → *Reload from device* |
-| „Not authorized“ (403) | Rolle des Users erlaubt die Aktion nicht |
-| Zeichensalat (`â€º`) | in v0.2.1 behoben (Seite ist reines ASCII); Browser-Cache leeren (Strg+F5) |
-| Seite scrollt endlos im GUI-Frame | in v0.2.2 behoben; Strg+F5 |
-| Paket nach Upgrade oder UCS-Restore weg | bekanntes Verhalten (Bug ID 726872): Paket neu installieren |
-| Änderung wirkt nicht | KB-Hinweis *restart* beachten (z. B. `bigstart restart restjavad`) – nur im Wartungsfenster |
+| `401 … no user authentication header` with `restcurl` | use `curl -sku admin https://localhost/mgmt/...` |
+| Package not shown under *Applications LX* | wait about 10 s; check `applicationsLx.error` in `GET /mgmt/shared/sysdb-explorer`; log: `grep sysdb-explorer /var/log/restnoded/restnoded.log` |
+| Red notice "Not authenticated" | GUI session expired → log in again in the Configuration utility → *Reload from device* |
+| "Not authorized" (403) | the user's role does not allow the action |
+| Garbled characters (`â€º`) | fixed in v0.2.1 (page is pure ASCII); clear the browser cache (Ctrl+F5) |
+| Page scrolls endlessly in the GUI frame | fixed in v0.2.2; Ctrl+F5 |
+| Package gone after upgrade or UCS restore | known behavior (Bug ID 726872): reinstall the package |
+| Change has no effect | observe the KB *restart* hint (e.g. `bigstart restart restjavad`) – only in a maintenance window |
 
-## Build aus dem Quellcode
+## Build from source
 
-Voraussetzung: `rpmbuild` (Linux).
+Requirement: `rpmbuild` (Linux).
 
 ```bash
 ./build.sh
-# Ergebnis: dist/f5-sysdb-explorer-1.0.0-1.noarch.rpm und dist/SHA256SUMS
+# Result: dist/f5-sysdb-explorer-1.0.0-1.noarch.rpm and dist/SHA256SUMS
 ```
 
-Das RPM wird mit gzip-Payload gebaut, damit auch ältere rpm-Versionen auf TMOS es lesen können. Die Dateien landen unter `/var/config/rest/iapps/f5-sysdb-explorer/` mit Eigentümer `restnoded`.
+The RPM is built with a gzip payload so that older rpm versions on TMOS can read it. The files are installed under `/var/config/rest/iapps/f5-sysdb-explorer/` owned by `restnoded`.
 
-## Projektstruktur
+## Project structure
 
 ```
 f5-sysdb-explorer/
 ├── src/
-│   ├── presentation/index.html          # UI (HTML/CSS/JS eingebettet, reines ASCII)
-│   └── nodejs/sysdbExplorerWorker.js    # iControl LX Worker
-├── docs/                                # Screenshots (Testdaten)
-├── f5-sysdb-explorer.spec               # RPM-Spec
-├── build.sh                             # Build-Skript
+│   ├── presentation/index.html          # UI (HTML/CSS/JS embedded, pure ASCII)
+│   └── nodejs/sysdbExplorerWorker.js    # iControl LX worker
+├── docs/                                # screenshots (test data)
+├── f5-sysdb-explorer.spec               # RPM spec
+├── build.sh                             # build script
 └── README.md
 ```
 
-## Changelog
+## Disclaimer
 
-| Version | Änderungen |
-|---|---|
-| **1.0.0** | Erstes Release; Hinweis „For lab / debug use only“ |
-| 0.3.0 | Demo-Modus entfernt; Nutzung der bestehenden GUI-Session statt eigenem Login; Meldungen für 401/403; „Reload from device“; Info-Feld mit Autor; Autor und Hinweis in Exporten |
-| 0.2.2 | Fix für endloses Scrollen im Applications-LX-iFrame (keine `vh`-Höhen); Dialoge oben positioniert; „Open in new tab“ |
-| 0.2.1 | Zeichensatz-Fix: Seite als reines ASCII (HTML-Entities, JS-Escapes) |
-| 0.2.0 | Export (JSON/CSV/tmsh/Markdown); Farbschema der BIG-IP-GUI; Registrierung unter Applications LX; Anzeige von Host und Version |
-| 0.1.0 | Erste Version: Anzeige, Filter, KB, Staging, Apply per REST, Audit-Worker, Import |
+This project is a private community tool and has no connection to F5, Inc. F5, BIG-IP, TMOS and iControl are trademarks of F5, Inc. Use at your own risk, exclusively for lab and debug purposes. The knowledge base content replaces neither the official F5 documentation nor F5 Support.
 
-## Haftungsausschluss
-
-Dieses Projekt ist ein privates Community-Tool und steht in keiner Verbindung zu F5, Inc. F5, BIG-IP, TMOS und iControl sind Marken von F5, Inc. Nutzung auf eigene Verantwortung, ausschließlich für Lab- und Debug-Zwecke. Die Knowledge-Base-Inhalte ersetzen weder die offizielle F5-Dokumentation noch den F5 Support.
-
-**Lizenz:** noch nicht festgelegt.
+**License:** not yet determined.
 
 ---
 

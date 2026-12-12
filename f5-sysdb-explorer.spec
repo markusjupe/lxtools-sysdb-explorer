@@ -1,4 +1,4 @@
-Summary: TMOS sys db Explorer - iApps LX package (UI + audit extension)
+Summary: F5 TMOS sys db Explorer - iApps LX package (UI + audit extension)
 Name: f5-sysdb-explorer
 Version: 1.0.0
 Release: 1
