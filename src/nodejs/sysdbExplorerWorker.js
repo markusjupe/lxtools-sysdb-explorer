@@ -20,7 +20,7 @@
 var VERSION = "1.0.0";
 var MAX_LEN = 1024;
 var BLOCK_NAME = "TMOS - sys db Explorer";
-var PRESENTATION = "https://localhost/iapps/f5-sysdb-explorer/index.html";
+var PRESENTATION = "https://localhost/iapps/TMOS-sys-db-explorer/index.html";
 var NOOP_PROCESSOR = "https://localhost/mgmt/shared/iapp/processors/noop";
 
 function SysdbExplorerWorker() {
