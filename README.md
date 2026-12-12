@@ -5,7 +5,7 @@
 > **For lab / debug use only.** Community tool – not an F5 product and not supported by F5.
 > Authored by **Markus Jupe**.
 
-![Variables view](docs/screenshot-variables.png)
+![Variables view](docs/F5_TMOS_SYS_DB_EXPLORER_iAppsLX_Variables.png)
 
 | | |
 |---|---|
@@ -87,7 +87,7 @@ Tested by the author in a lab. Compatibility with other TMOS versions must be ve
    touch /var/config/rest/iapps/enable
    ```
 2. **iApps › Package Management LX › Import** → select the RPM → **Upload**
-3. After about 10 seconds, **iApps › Application Services › Applications LX › TMOS - sys db Explorer** appears
+3. After about 10 seconds, **iApps › Application Services › Applications LX › TMOS sys db Explorer** appears
 
 ### Option B – CLI (recommended)
 
@@ -109,7 +109,7 @@ curl -sku admin https://localhost/mgmt/shared/sysdb-explorer
 
 > Note: on newer TMOS versions, `restcurl` without `-u` sends no authentication (401). Therefore use `curl -u` against `localhost`.
 
-Open it via GUI → *Applications LX* → **TMOS - sys db Explorer**, or directly at `https://<bigip>/iapps/TMOS-sys-db-explorer/index.html`.
+Open it via GUI → *Applications LX* → **TMOS sys db Explorer**, or directly at `https://<bigip>/iapps/TMOS-sys-db-explorer/index.html`.
 
 ## Update and uninstall
 
@@ -118,7 +118,7 @@ Open it via GUI → *Applications LX* → **TMOS - sys db Explorer**, or directl
 ```bash
 curl -sku admin -H "Content-Type: application/json" -X POST \
   https://localhost/mgmt/shared/iapp/package-management-tasks \
-  -d '{"operation":"UNINSTALL","packageName":"<installed version, e.g. TMOS-sys-db-explorer-0.3.0-1.noarch>"}'
+  -d '{"operation":"UNINSTALL","packageName":"<installed version, e.g. TMOS-sys-db-explorer-1.0.1-1.noarch>"}'
 ```
 
 **Uninstall:**
@@ -147,7 +147,7 @@ curl -sku admin -H "Content-Type: application/json" -X POST \
 | Table | click a column header to sort, click a row to open the details |
 | Details | values, value range, KB description, best practice, risk, restart, related variables |
 | Stage / Default / Unstage | stage a change, set the default value, discard a staged change |
-| write mode | enables "Apply to device" (only with live data) |
+| write mode | enables "Apply to device" (only with live data). While changes are staged and write mode is off, a hint below the buttons says so |
 | tmsh / rollback | apply, verify and rollback commands for the staged changes |
 | Change record | Markdown template for the change process (checklist: approval, UCS, maintenance window, HA) |
 | Reload from device | reload data (discards staged changes after confirmation) |
@@ -159,7 +159,7 @@ curl -sku admin -H "Content-Type: application/json" -X POST \
 
 ## Export formats
 
-![Export view](docs/screenshot-export.png)
+![Export view](docs/F5_TMOS_SYS_DB_EXPLORER_iAppsLX_Export_Settings.png)
 
 | Format | File | Content | Use |
 |---|---|---|---|
@@ -232,7 +232,7 @@ TMOS-sys-db-explorer/
 ├── src/
 │   ├── presentation/index.html          # UI (HTML/CSS/JS embedded, pure ASCII)
 │   └── nodejs/sysdbExplorerWorker.js    # iControl LX worker
-├── docs/                                # screenshots (test data)
+├── docs/                                # screenshots from a lab device
 ├── TMOS-sys-db-explorer.spec               # RPM spec
 ├── build.sh                             # build script
 └── README.md
