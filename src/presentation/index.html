@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TMOS sys db Explorer</title>
+<style>
+  :root{
+    --bg:#0f1419; --panel:#171d24; --panel2:#1e2630; --line:#2a3440;
+    --text:#e6edf3; --muted:#8b98a5; --accent:#4ea1ff; --ok:#3fb950;
+    --warn:#d29922; --bad:#f85149; --chip:#24303c;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+    padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+  h1{font-size:17px;margin:0;font-weight:600}
+  h1 small{color:var(--muted);font-weight:400;margin-left:6px}
+  .mode{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--chip)}
+  .mode.demo{color:var(--warn)} .mode.live{color:var(--ok)} .mode.import{color:var(--accent)}
+  .banner{padding:8px 16px;font-size:13px;border-bottom:1px solid var(--line)}
+  .banner.demo{background:#2b2210;color:#f0c674}
+  .banner.write{background:#2d1517;color:#ffb3ad}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:0;min-height:calc(100vh - 60px)}
+  @media (max-width:1000px){main{grid-template-columns:1fr}}
+  section{padding:14px 16px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  input[type=text],input[type=password],input[type=search],select,textarea{
+    background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:6px;padding:7px 9px;font:inherit}
+  input[type=search]{min-width:220px;flex:1}
+  textarea{width:100%;min-height:180px;font-family:var(--mono);font-size:12px}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;
+    padding:7px 12px;font:inherit;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#06101c;font-weight:600}
+  button.danger{border-color:var(--bad);color:var(--bad)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  label.chk{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px;user-select:none}
+  .stats{color:var(--muted);font-size:12px;margin:4px 0 8px}
+  .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:calc(100vh - 230px)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{position:sticky;top:0;background:var(--panel);font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+  tr:hover td{background:#1a222c}
+  tr.sel td{background:#16283d}
+  td.name{font-family:var(--mono);word-break:break-all}
+  td.val{font-family:var(--mono);max-width:240px;word-break:break-all}
+  .badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;margin:0 4px 2px 0;background:var(--chip);color:var(--muted)}
+  .b-mod{color:var(--warn)} .b-kb{color:var(--accent)} .b-staged{color:#c297ff}
+  .r-low{color:var(--ok)} .r-medium{color:var(--warn)} .r-high{color:var(--bad)}
+  aside{background:var(--panel);border-left:1px solid var(--line);padding:14px 16px;overflow:auto;max-height:calc(100vh - 60px)}
+  @media (max-width:1000px){aside{border-left:0;border-top:1px solid var(--line);max-height:none}}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+  .card h2{font-size:14px;margin:0 0 8px}
+  .card h3{font-size:12px;margin:10px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .kv{display:grid;grid-template-columns:110px 1fr;gap:4px 8px;font-size:13px}
+  .kv div:nth-child(odd){color:var(--muted)}
+  .mono{font-family:var(--mono);word-break:break-all}
+  .muted{color:var(--muted)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  .err{color:var(--bad);font-size:12px;margin-top:6px}
+  .note{font-size:12px;color:var(--muted);margin-top:8px}
+  .staged-item{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12px}
+  .staged-item .mono{flex:1}
+  pre{background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:8px;font:12px/1.4 var(--mono);
+    white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;margin:6px 0 0}
+  dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;
+    width:min(720px,94vw);padding:16px}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .log{font:12px/1.4 var(--mono);color:var(--muted);max-height:160px;overflow:auto}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>TMOS sys db Explorer <small>v0.1.0</small></h1>
+  <div class="row" style="margin:0">
+    <span id="modeBadge" class="mode demo">DEMO</span>
+    <button id="btnConnect">Connect (live)</button>
+    <button id="btnImport">Import</button>
+    <button id="btnDemo">Load demo</button>
+    <button id="btnLogout" class="hidden">Logout</button>
+  </div>
+</header>
+<div id="demoBanner" class="banner demo">Demo mode: values below are fictional sample data, not read from a device. Knowledge base entries are drafts and must be verified against F5 documentation for your TMOS version.</div>
+<div id="writeBanner" class="banner write hidden">Write mode enabled: staged changes will be applied to the connected BIG-IP via iControl REST. Ensure an approved change, a current UCS backup and a rollback plan.</div>
+
+<main>
+  <section>
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Search name, value or description…">
+      <select id="prefix"><option value="">All prefixes</option></select>
+      <label class="chk"><input id="fMod" type="checkbox"> non-default only</label>
+      <label class="chk"><input id="fKb" type="checkbox"> documented only</label>
+      <label class="chk"><input id="fWrite" type="checkbox"> write mode</label>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th data-sort="name">Name</th>
+          <th data-sort="value">Value</th>
+          <th data-sort="defaultValue">Default</th>
+          <th>Info</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card" id="detail">
+      <h2>Details</h2>
+      <div class="muted">Select a variable to see explanation, best practice and edit options.</div>
+    </div>
+
+    <div class="card">
+      <h2>Staged changes <span id="stagedCount" class="badge">0</span></h2>
+      <div id="stagedList" class="muted" style="font-size:12px">No changes staged.</div>
+      <div class="row">
+        <button id="btnApply" class="primary" disabled>Apply to device</button>
+        <button id="btnExportCmd">tmsh / rollback</button>
+        <button id="btnExportMd">Change record (MD)</button>
+        <button id="btnClear" class="danger">Clear</button>
+      </div>
+      <pre id="exportOut" class="hidden"></pre>
+    </div>
+
+    <div class="card">
+      <h2>Activity log</h2>
+      <div id="log" class="log"></div>
+    </div>
+  </aside>
+</main>
+
+<!-- Connect dialog -->
+<dialog id="dlgConnect">
+  <h2 style="margin-top:0;font-size:16px">Connect to this BIG-IP</h2>
+  <p class="muted" style="font-size:13px">Works when this page is served by the BIG-IP itself (iApps LX package, same origin). Browsers block cross-origin calls to iControl REST (no CORS). Credentials are only used to request a short-lived token, which is kept in memory and never stored.</p>
+  <div class="grid2">
+    <input id="cUser" type="text" placeholder="Username" autocomplete="username">
+    <input id="cPass" type="password" placeholder="Password" autocomplete="current-password">
+  </div>
+  <div class="row">
+    <input id="cProvider" type="text" value="tmos" title="loginProviderName" style="width:140px">
+    <span class="muted" style="font-size:12px">login provider</span>
+  </div>
+  <div id="cErr" class="err"></div>
+  <div class="row" style="justify-content:flex-end">
+    <button id="cSession">Try existing session</button>
+    <button id="cCancel">Cancel</button>
+    <button id="cOk" class="primary">Login &amp; load</button>
+  </div>
+</dialog>
+
+<!-- Import dialog -->
+<dialog id="dlgImport">
+  <h2 style="margin-top:0;font-size:16px">Import sys db export</h2>
+  <p class="muted" style="font-size:13px">Paste or load one of:<br>
+    • JSON from <span class="mono">GET /mgmt/tm/sys/db</span><br>
+    • Output of <span class="mono">tmsh list sys db all-properties</span></p>
+  <textarea id="iText" placeholder="Paste here…"></textarea>
+  <div class="row">
+    <input id="iFile" type="file" accept=".json,.txt,.conf,.log">
+  </div>
+  <div id="iErr" class="err"></div>
+  <div class="row" style="justify-content:flex-end">
+    <button id="iCancel">Cancel</button>
+    <button id="iOk" class="primary">Import</button>
+  </div>
+</dialog>
+
+<script>
+(function(){
+"use strict";
+
+/* ------------------------------------------------------------------
+ * Knowledge base (English). Status "draft": content must be verified
+ * against F5 documentation (K-articles / product manuals) for the
+ * target TMOS version before being used for decisions.
+ * ------------------------------------------------------------------ */
+var KB = {
+  "ui.advisory.enabled": {
+    desc: "Displays a colored advisory banner at the top of the Configuration utility (GUI).",
+    bp: "Enable on all systems and use one consistent color/text scheme per environment (e.g. red = production, yellow = staging, green = lab) to reduce the risk of changes on the wrong device.",
+    risk: "low", restart: "none (reload GUI)", related: ["ui.advisory.text","ui.advisory.color"] },
+  "ui.advisory.text": {
+    desc: "Text shown in the GUI advisory banner when ui.advisory.enabled is true.",
+    bp: "Include environment and role (e.g. \"PRODUCTION – DMZ LTM Cluster A\"). Do not put confidential information or contact secrets in the banner.",
+    risk: "low", restart: "none (reload GUI)", related: ["ui.advisory.enabled","ui.advisory.color"] },
+  "ui.advisory.color": {
+    desc: "Color of the GUI advisory banner.",
+    bp: "Standardize colors across the estate and document the mapping in the operations handbook.",
+    risk: "low", restart: "none (reload GUI)", related: ["ui.advisory.enabled","ui.advisory.text"] },
+  "ui.system.preferences.recordsperscreen": {
+    desc: "Number of records shown per page in GUI list screens.",
+    bp: "Raise moderately for operator convenience. Very high values can slow down the GUI on systems with large configurations.",
+    risk: "low", restart: "none", related: [] },
+  "bigpipe.displayservicenames": {
+    desc: "Controls whether ports are displayed as service names (e.g. http) or as numeric port numbers in command output.",
+    bp: "Many teams prefer numeric output for unambiguous documentation and scripting. Keep the setting consistent across devices so that scripts parsing output behave the same.",
+    risk: "low", restart: "none", related: [] },
+  "setup.run": {
+    desc: "Indicates whether the Setup Utility wizard is started at the next GUI login.",
+    bp: "Should be false on configured systems. If true on a production system, investigate why (e.g. reset or incomplete initial setup).",
+    risk: "low", restart: "none", related: [] },
+  "dhclient.mgmt": {
+    desc: "Enables or disables the DHCP client on the management interface.",
+    bp: "Disable when the management address is configured statically, to avoid unexpected address or route changes on the management plane.",
+    risk: "medium", restart: "verify for your version", related: [] },
+  "systemauth.disablerootlogin": {
+    desc: "Disables interactive login for the root account.",
+    bp: "Set to true as part of hardening once alternative administrative access (named admin accounts with appropriate shell access, remote authentication) and a documented break-glass procedure exist. Test before rollout to avoid lock-out.",
+    risk: "high", restart: "none", related: ["systemauth.primaryadminuser"] },
+  "systemauth.primaryadminuser": {
+    desc: "Name of the primary administrative user account (relevant when the default admin account is renamed).",
+    bp: "Change only via the documented F5 procedure for renaming the admin account. Incorrect values can lock out administrators.",
+    risk: "high", restart: "verify for your version", related: ["systemauth.disablerootlogin"] },
+  "config.auditing": {
+    desc: "Controls audit logging of configuration changes.",
+    bp: "Keep enabled and forward audit logs to a central log platform/SIEM via remote syslog to support change traceability (e.g. ISO/IEC 27001:2022 A.8.15 Logging, A.8.32 Change management).",
+    risk: "low", restart: "none", related: [] },
+  "liveinstall.saveconfig": {
+    desc: "Controls whether the running configuration is saved before a software installation to another boot location.",
+    bp: "Keep enabled so the installed volume receives the current configuration. Still create a UCS archive before every upgrade.",
+    risk: "medium", restart: "none", related: ["liveinstall.moveconfig"] },
+  "liveinstall.moveconfig": {
+    desc: "Controls whether the configuration is carried over to the target boot location during software installation.",
+    bp: "Keep enabled for regular upgrades. Disable only deliberately, e.g. for a clean-install scenario, and document it.",
+    risk: "medium", restart: "none", related: ["liveinstall.saveconfig"] },
+  "tm.rejectunmatched": {
+    desc: "Determines whether the system sends a TCP RST / ICMP unreachable for traffic that matches no virtual server or connection (true) or silently drops it (false).",
+    bp: "On internet-facing systems, false reduces information disclosure (fingerprinting) and reflection potential. Trade-off: clients see timeouts instead of fast failures, and troubleshooting becomes harder. Decide per environment and document it.",
+    risk: "medium", restart: "none", related: ["tm.maxrejectrate"] },
+  "tm.maxrejectrate": {
+    desc: "Limits the rate at which the system sends reject responses (TCP RST / ICMP) per second.",
+    bp: "Keep the default unless logs show reject-rate limiting during legitimate operation. Tune in small steps and observe.",
+    risk: "medium", restart: "none", related: ["tm.rejectunmatched"] },
+  "connection.vlankeyed": {
+    desc: "Controls whether the connection table includes the VLAN as part of the connection key.",
+    bp: "Keep enabled. Disable only for designs where a single flow legitimately traverses multiple VLANs (e.g. specific firewall sandwich or asymmetric designs) and only following F5 guidance. Affects traffic processing globally.",
+    risk: "high", restart: "verify for your version", related: [] },
+  "tm.tcpsegmentationoffload": {
+    desc: "Enables TCP segmentation offload (TSO) to supported network hardware.",
+    bp: "Keep the default. Change only based on F5 Support guidance or a documented known issue for your platform/version.",
+    risk: "high", restart: "verify (may require TMM restart)", related: [] },
+  "provision.extramb": {
+    desc: "Additional memory (MB) reserved for control-plane processes beyond the default provisioning.",
+    bp: "Increase when control-plane services (e.g. restjavad for AS3/DO/large REST workloads) run out of memory. Check available memory headroom first, especially on virtual editions with little RAM.",
+    risk: "medium", restart: "verify (service restart required)", related: ["restjavad.useextramb"] },
+  "restjavad.useextramb": {
+    desc: "Allows restjavad to use the additional memory defined by provision.extramb.",
+    bp: "Enable together with an appropriate provision.extramb value when running automation toolchain workloads. Restart restjavad afterwards in a maintenance window.",
+    risk: "medium", restart: "restjavad", related: ["provision.extramb"] },
+  "icrd.timeout": {
+    desc: "Timeout (seconds) for requests handled by the iControl REST daemon (icrd).",
+    bp: "Raise only when timeouts are observed with large declarations or bulk operations. Very high values can hide underlying performance problems.",
+    risk: "low", restart: "verify for your version", related: ["restjavad.timeout","restnoded.timeout"] },
+  "restjavad.timeout": {
+    desc: "Timeout (seconds) for requests processed by restjavad.",
+    bp: "Align with icrd.timeout and restnoded.timeout when tuning for large automation workloads.",
+    risk: "low", restart: "verify for your version", related: ["icrd.timeout","restnoded.timeout"] },
+  "restnoded.timeout": {
+    desc: "Timeout (seconds) for requests processed by restnoded (iControl LX / Node.js extensions).",
+    bp: "Align with icrd.timeout and restjavad.timeout when tuning for large automation workloads.",
+    risk: "low", restart: "verify for your version", related: ["icrd.timeout","restjavad.timeout"] }
+};
+var KB_GENERIC = "No curated entry. This variable may be internal or undocumented. Do not change it without F5 documentation or F5 Support guidance for your TMOS version.";
+
+/* Demo data: FICTIONAL values for UI demonstration only */
+var DEMO = [
+  ["ui.advisory.enabled","true","false","true false"],
+  ["ui.advisory.text","LAB – demo-bigip-01","","string"],
+  ["ui.advisory.color","green","orange","blue green orange red yellow"],
+  ["ui.system.preferences.recordsperscreen","50","10","integer min:1 max:1000"],
+  ["bigpipe.displayservicenames","false","true","true false"],
+  ["setup.run","false","true","true false"],
+  ["dhclient.mgmt","disable","enable","enable disable"],
+  ["systemauth.disablerootlogin","false","false","true false"],
+  ["systemauth.primaryadminuser","admin","admin","string"],
+  ["config.auditing","enable","enable","enable disable"],
+  ["liveinstall.saveconfig","enable","enable","enable disable"],
+  ["liveinstall.moveconfig","enable","enable","enable disable"],
+  ["tm.rejectunmatched","true","true","true false"],
+  ["tm.maxrejectrate","250","250","integer min:0 max:4294967295"],
+  ["connection.vlankeyed","enable","enable","enable disable"],
+  ["tm.tcpsegmentationoffload","enable","enable","enable disable"],
+  ["provision.extramb","1000","0","integer min:0 max:8192"],
+  ["restjavad.useextramb","true","false","true false"],
+  ["icrd.timeout","180","60","integer min:1 max:3600"],
+  ["restjavad.timeout","180","60","integer min:1 max:3600"],
+  ["restnoded.timeout","180","60","integer min:1 max:3600"],
+  ["demo.undocumented.example","42","42","integer min:0 max:100"]
+].map(function(r){return {name:r[0],value:r[1],defaultValue:r[2],valueRange:r[3],scfConfig:"true"};});
+
+/* ------------------------------ state ------------------------------ */
+var S = { mode:"demo", data:[], token:null, useSession:false, selected:null,
+          staged:{}, sort:"name", asc:true, write:false, auditAvailable:false };
+
+var $ = function(id){return document.getElementById(id);};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function log(msg){var d=new Date().toLocaleTimeString();
+  $("log").insertAdjacentHTML("afterbegin","<div>"+esc(d+"  "+msg)+"</div>");}
+function isMod(it){return it.defaultValue!==undefined && it.defaultValue!==null && String(it.value)!==String(it.defaultValue);}
+function prefixOf(n){return n.split(".")[0];}
+function tmshQuote(v){return "\""+String(v).replace(/\\/g,"\\\\").replace(/"/g,"\\\"")+"\"";}
+
+/* ------------------------- value range parse ------------------------ */
+function parseRange(r){
+  r=(r||"").trim();
+  if(!r || r==="string") return {type:"string"};
+  var m=r.match(/^integer(?:\s+min:(-?\d+))?(?:\s+max:(-?\d+))?/i);
+  if(m) return {type:"int",min:m[1]!=null?Number(m[1]):null,max:m[2]!=null?Number(m[2]):null};
+  var parts=r.split(/\s+/);
+  if(parts.length>1 && parts.length<40) return {type:"enum",values:parts};
+  return {type:"string"};
+}
+function validate(it,v){
+  var rg=parseRange(it.valueRange);
+  if(rg.type==="int"){
+    if(!/^-?\d+$/.test(v)) return "Value must be an integer.";
+    var n=Number(v);
+    if(rg.min!=null&&n<rg.min) return "Below minimum ("+rg.min+").";
+    if(rg.max!=null&&n>rg.max) return "Above maximum ("+rg.max+").";
+  } else if(rg.type==="enum"){
+    if(rg.values.indexOf(v)<0) return "Allowed: "+rg.values.join(", ");
+  } else {
+    if(v.length>1024) return "Value too long.";
+    if(/[\r\n]/.test(v)) return "Line breaks are not allowed.";
+  }
+  return null;
+}
+
+/* ------------------------------ render ------------------------------ */
+function setMode(m){
+  S.mode=m; var b=$("modeBadge");
+  b.className="mode "+m; b.textContent={demo:"DEMO",live:"LIVE",import:"IMPORTED"}[m];
+  $("demoBanner").classList.toggle("hidden",m!=="demo");
+  $("btnLogout").classList.toggle("hidden",m!=="live");
+  updateWriteUi();
+}
+function updateWriteUi(){
+  var canWrite = S.mode==="live";
+  $("fWrite").disabled=!canWrite;
+  if(!canWrite){ $("fWrite").checked=false; S.write=false; }
+  $("writeBanner").classList.toggle("hidden",!S.write);
+  $("btnApply").disabled=!(S.write && Object.keys(S.staged).length);
+}
+function fillPrefixes(){
+  var set={}; S.data.forEach(function(i){set[prefixOf(i.name)]=(set[prefixOf(i.name)]||0)+1;});
+  var cur=$("prefix").value, h='<option value="">All prefixes</option>';
+  Object.keys(set).sort().forEach(function(p){h+='<option value="'+esc(p)+'">'+esc(p)+' ('+set[p]+')</option>';});
+  $("prefix").innerHTML=h; $("prefix").value=set[cur]?cur:"";
+}
+function filtered(){
+  var q=$("q").value.trim().toLowerCase(), p=$("prefix").value,
+      fm=$("fMod").checked, fk=$("fKb").checked;
+  return S.data.filter(function(i){
+    if(p && prefixOf(i.name)!==p) return false;
+    if(fm && !isMod(i)) return false;
+    if(fk && !KB[i.name]) return false;
+    if(q){
+      var kb=KB[i.name], hay=(i.name+" "+i.value+" "+(kb?kb.desc+" "+kb.bp:"")).toLowerCase();
+      if(hay.indexOf(q)<0) return false;
+    }
+    return true;
+  }).sort(function(a,b){
+    var x=String(a[S.sort]==null?"":a[S.sort]).toLowerCase(), y=String(b[S.sort]==null?"":b[S.sort]).toLowerCase();
+    return (x<y?-1:x>y?1:0)*(S.asc?1:-1);
+  });
+}
+function renderTable(){
+  var rows=filtered(), h="";
+  rows.forEach(function(i){
+    var kb=KB[i.name], b="";
+    if(isMod(i)) b+='<span class="badge b-mod">non-default</span>';
+    if(kb) b+='<span class="badge b-kb">KB</span><span class="badge r-'+kb.risk+'">'+kb.risk+'</span>';
+    if(S.staged[i.name]!==undefined) b+='<span class="badge b-staged">staged</span>';
+    h+='<tr data-n="'+esc(i.name)+'"'+(S.selected===i.name?' class="sel"':'')+'>'+
+       '<td class="name">'+esc(i.name)+'</td><td class="val">'+esc(i.value)+'</td>'+
+       '<td class="val muted">'+esc(i.defaultValue)+'</td><td>'+b+'</td></tr>';
+  });
+  $("tbody").innerHTML=h||'<tr><td colspan="4" class="muted">No matching variables.</td></tr>';
+  var mods=S.data.filter(isMod).length, kbc=S.data.filter(function(i){return KB[i.name];}).length;
+  $("stats").textContent=rows.length+" shown · "+S.data.length+" total · "+mods+" non-default · "+kbc+" documented";
+}
+function renderDetail(){
+  var it=S.data.find(function(i){return i.name===S.selected;});
+  if(!it){$("detail").innerHTML='<h2>Details</h2><div class="muted">Select a variable to see explanation, best practice and edit options.</div>';return;}
+  var kb=KB[it.name], rg=parseRange(it.valueRange), staged=S.staged[it.name];
+  var cur = staged!==undefined?staged:it.value, input;
+  if(rg.type==="enum"){
+    input='<select id="eVal">'+rg.values.map(function(v){return '<option'+(v===String(cur)?' selected':'')+'>'+esc(v)+'</option>';}).join("")+'</select>';
+  } else {
+    input='<input id="eVal" type="text" value="'+esc(cur)+'" style="flex:1;min-width:160px">';
+  }
+  var h='<h2 class="mono">'+esc(it.name)+'</h2>'+
+    '<div class="kv"><div>Current</div><div class="mono">'+esc(it.value)+'</div>'+
+    '<div>Default</div><div class="mono">'+esc(it.defaultValue)+'</div>'+
+    '<div>Value range</div><div class="mono">'+esc(it.valueRange||"–")+'</div>'+
+    '<div>scfConfig</div><div class="mono">'+esc(it.scfConfig==null?"–":it.scfConfig)+'</div></div>';
+  if(kb){
+    h+='<h3>Description</h3><div>'+esc(kb.desc)+'</div>'+
+       '<h3>Best practice</h3><div>'+esc(kb.bp)+'</div>'+
+       '<h3>Risk / restart</h3><div><span class="badge r-'+kb.risk+'">risk: '+kb.risk+'</span><span class="badge">restart: '+esc(kb.restart)+'</span></div>';
+    if(kb.related.length) h+='<h3>Related</h3><div>'+kb.related.map(function(r){return '<a href="#" data-goto="'+esc(r)+'" class="mono" style="color:var(--accent);margin-right:8px">'+esc(r)+'</a>';}).join("")+'</div>';
+    h+='<div class="note">KB status: draft – verify against F5 K-articles / manuals for your TMOS version.</div>';
+  } else {
+    h+='<h3>Description</h3><div class="muted">'+esc(KB_GENERIC)+'</div>';
+  }
+  h+='<h3>Change</h3><div class="row">'+input+'<button id="eStage" class="primary">Stage</button>'+
+     (it.defaultValue!=null&&it.defaultValue!==""?'<button id="eDefault">Default</button>':'')+
+     (staged!==undefined?'<button id="eUnstage">Unstage</button>':'')+'</div><div id="eErr" class="err"></div>';
+  $("detail").innerHTML=h;
+}
+function renderStaged(){
+  var keys=Object.keys(S.staged);
+  $("stagedCount").textContent=keys.length;
+  if(!keys.length){$("stagedList").innerHTML="No changes staged.";}
+  else{
+    $("stagedList").innerHTML=keys.map(function(k){
+      var it=S.data.find(function(i){return i.name===k;});
+      return '<div class="staged-item"><span class="mono">'+esc(k)+'<br><span class="muted">'+esc(it?it.value:"?")+'</span> → '+esc(S.staged[k])+'</span>'+
+             '<button data-unstage="'+esc(k)+'">✕</button></div>';
+    }).join("");
+  }
+  updateWriteUi();
+}
+function renderAll(){renderTable();renderDetail();renderStaged();}
+
+/* --------------------------- data loading --------------------------- */
+function normalize(items){
+  return items.filter(function(i){return i&&i.name;}).map(function(i){
+    return {name:String(i.name),value:i.value==null?"":String(i.value),
+      defaultValue:i.defaultValue==null?"":String(i.defaultValue),
+      valueRange:i.valueRange||"",scfConfig:i.scfConfig==null?"":String(i.scfConfig)};
+  });
+}
+function loadData(items,mode){
+  S.data=normalize(items); S.staged={}; S.selected=null;
+  setMode(mode); fillPrefixes(); renderAll();
+  $("exportOut").classList.add("hidden");
+}
+function parseTmsh(txt){
+  var out=[], re=/sys db\s+(\S+)\s*\{([\s\S]*?)\n\}/g, m;
+  while((m=re.exec(txt))){
+    var body=m[2], it={name:m[1]};
+    var f=function(k){var r=new RegExp("^\\s*"+k+"\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|\\S+)","m").exec(body);
+      if(!r) return undefined; var v=r[1]; if(v[0]==='"') v=v.slice(1,-1).replace(/\\"/g,'"'); return v;};
+    it.value=f("value"); it.defaultValue=f("default-value"); it.valueRange=f("value-range"); it.scfConfig=f("scf-config");
+    if(it.value===undefined){ /* short format: sys db x { value "y" } */ }
+    out.push(it);
+  }
+  return out;
+}
+function parseImport(txt){
+  txt=txt.trim(); if(!txt) throw new Error("Nothing to import.");
+  if(txt[0]==="{"||txt[0]==="["){
+    var j=JSON.parse(txt);
+    var items=Array.isArray(j)?j:(j.items||(j.name?[j]:null));
+    if(!items) throw new Error("JSON has no 'items' array.");
+    return items;
+  }
+  var t=parseTmsh(txt);
+  if(!t.length) throw new Error("No 'sys db' blocks found.");
+  return t;
+}
+
+/* ---------------------------- REST client --------------------------- */
+function api(method,path,body){
+  var h={"Content-Type":"application/json"};
+  if(S.token) h["X-F5-Auth-Token"]=S.token;
+  return fetch(path,{method:method,headers:h,credentials:"same-origin",
+    body:body?JSON.stringify(body):undefined}).then(function(r){
+      return r.text().then(function(t){
+        var j=null; try{j=t?JSON.parse(t):null;}catch(e){}
+        if(!r.ok){var msg=(j&&(j.message||j.errorMessage))||(r.status+" "+r.statusText);
+          var e=new Error(msg); e.status=r.status; throw e;}
+        return j;
+      });
+    });
+}
+function loadLive(){
+  return api("GET","/mgmt/tm/sys/db").then(function(j){
+    loadData((j&&j.items)||[],"live"); log("Loaded "+S.data.length+" variables from device.");
+    return api("GET","/mgmt/shared/sysdb-explorer").then(function(){S.auditAvailable=true;log("Audit extension available.");})
+      .catch(function(){S.auditAvailable=false;log("Audit extension not reachable – changes are logged locally only.");});
+  });
+}
+function login(u,p,prov){
+  return api("POST","/mgmt/shared/authn/login",{username:u,password:p,loginProviderName:prov||"tmos"})
+    .then(function(j){ if(!j||!j.token||!j.token.token) throw new Error("No token returned.");
+      S.token=j.token.token; S.useSession=false; log("Token acquired for user "+u+"."); });
+}
+function logout(){
+  var t=S.token; S.token=null;
+  var done=function(){S.write=false;$("fWrite").checked=false;loadData(DEMO,"demo");log("Logged out, demo data loaded.");};
+  if(t){ fetch("/mgmt/shared/authz/tokens/"+encodeURIComponent(t),{method:"DELETE",headers:{"X-F5-Auth-Token":t},credentials:"same-origin"})
+    .catch(function(){}).then(done); } else done();
+}
+function audit(entry){
+  if(!S.auditAvailable) return Promise.resolve();
+  return api("POST","/mgmt/shared/sysdb-explorer",entry).catch(function(e){log("Audit POST failed: "+e.message);});
+}
+function applyStaged(){
+  var keys=Object.keys(S.staged); if(!keys.length) return;
+  var summary=keys.map(function(k){var it=S.data.find(function(i){return i.name===k;});
+    return k+": "+(it?it.value:"?")+" → "+S.staged[k];}).join("\n");
+  if(!confirm("Apply "+keys.length+" change(s) to the device?\n\n"+summary+"\n\nConfirm that a UCS backup exists and the change is approved.")) return;
+  $("btnApply").disabled=true;
+  var chain=Promise.resolve(), ok=0, fail=0;
+  keys.forEach(function(k){
+    chain=chain.then(function(){
+      var it=S.data.find(function(i){return i.name===k;}), oldV=it?it.value:"", newV=S.staged[k];
+      return api("PATCH","/mgmt/tm/sys/db/"+encodeURIComponent(k),{value:newV}).then(function(j){
+        if(it) it.value=(j&&j.value!=null)?String(j.value):newV;
+        delete S.staged[k]; ok++; log("Applied "+k+" = "+newV);
+        return audit({name:k,oldValue:oldV,newValue:newV,ts:new Date().toISOString()});
+      }).catch(function(e){fail++;log("FAILED "+k+": "+e.message);});
+    });
+  });
+  chain.then(function(){renderAll();
+    alert(ok+" applied, "+fail+" failed. Check whether a service restart is required for the changed variables (see KB).");});
+}
+
+/* ------------------------------ exports ----------------------------- */
+function exportCmds(){
+  var keys=Object.keys(S.staged); if(!keys.length){return "# no staged changes";}
+  var a=["# Apply ("+new Date().toISOString()+")"], r=["","# Rollback"];
+  keys.forEach(function(k){var it=S.data.find(function(i){return i.name===k;});
+    a.push("tmsh modify sys db "+k+" value "+tmshQuote(S.staged[k]));
+    r.push("tmsh modify sys db "+k+" value "+tmshQuote(it?it.value:""));});
+  return a.concat(["","# Verify"],keys.map(function(k){return "tmsh list sys db "+k+" all-properties";}),r).join("\n");
+}
+function exportMd(){
+  var keys=Object.keys(S.staged);
+  var l=["# Change record – sys db","","Date: "+new Date().toISOString(),"Source: "+S.mode,"",
+    "| Variable | Current | New | Default | Risk | Restart |","|---|---|---|---|---|---|"];
+  keys.forEach(function(k){var it=S.data.find(function(i){return i.name===k;})||{},kb=KB[k];
+    l.push("| `"+k+"` | `"+it.value+"` | `"+S.staged[k]+"` | `"+(it.defaultValue||"")+"` | "+(kb?kb.risk:"unknown")+" | "+(kb?kb.restart:"unknown")+" |");});
+  l.push("","## Preconditions","- [ ] Change approved","- [ ] UCS backup created","- [ ] Maintenance window (if restart required)","- [ ] HA peer behaviour checked","","## Commands","```",exportCmds(),"```");
+  return l.join("\n");
+}
+function showExport(t){var o=$("exportOut");o.textContent=t;o.classList.remove("hidden");
+  if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){log("Copied to clipboard.");},function(){});}
+
+/* ------------------------------ events ------------------------------ */
+["q","prefix","fMod","fKb"].forEach(function(id){$(id).addEventListener("input",renderTable);});
+$("fWrite").addEventListener("change",function(){
+  if(this.checked && !confirm("Enable write mode? Staged changes can then be applied to the live device.")){this.checked=false;}
+  S.write=this.checked; updateWriteUi(); log("Write mode "+(S.write?"enabled":"disabled")+".");
+});
+document.querySelectorAll("th[data-sort]").forEach(function(th){th.addEventListener("click",function(){
+  var k=th.getAttribute("data-sort"); if(S.sort===k) S.asc=!S.asc; else {S.sort=k;S.asc=true;} renderTable();});});
+$("tbody").addEventListener("click",function(e){var tr=e.target.closest("tr[data-n]"); if(!tr) return;
+  S.selected=tr.getAttribute("data-n"); renderTable(); renderDetail();});
+$("detail").addEventListener("click",function(e){
+  var g=e.target.getAttribute("data-goto");
+  if(g){e.preventDefault(); if(S.data.some(function(i){return i.name===g;})){S.selected=g;renderTable();renderDetail();} return;}
+  var it=S.data.find(function(i){return i.name===S.selected;}); if(!it) return;
+  if(e.target.id==="eDefault"){ $("eVal").value=it.defaultValue; }
+  if(e.target.id==="eUnstage"){ delete S.staged[it.name]; renderAll(); }
+  if(e.target.id==="eStage"){
+    var v=String($("eVal").value).trim(), err=validate(it,v);
+    if(err){$("eErr").textContent=err;return;}
+    if(v===String(it.value)){delete S.staged[it.name];} else {S.staged[it.name]=v; log("Staged "+it.name+" = "+v);}
+    renderAll();
+  }
+});
+$("stagedList").addEventListener("click",function(e){var k=e.target.getAttribute("data-unstage"); if(k){delete S.staged[k];renderAll();}});
+$("btnClear").addEventListener("click",function(){S.staged={};renderAll();$("exportOut").classList.add("hidden");});
+$("btnExportCmd").addEventListener("click",function(){showExport(exportCmds());});
+$("btnExportMd").addEventListener("click",function(){showExport(exportMd());});
+$("btnApply").addEventListener("click",applyStaged);
+$("btnDemo").addEventListener("click",function(){ if(S.token) logout(); else {loadData(DEMO,"demo");log("Demo data loaded.");}});
+$("btnLogout").addEventListener("click",logout);
+
+$("btnConnect").addEventListener("click",function(){$("cErr").textContent="";$("dlgConnect").showModal();});
+$("cCancel").addEventListener("click",function(){$("dlgConnect").close();});
+$("cSession").addEventListener("click",function(){
+  $("cErr").textContent="Loading…"; S.token=null;
+  loadLive().then(function(){S.useSession=true;$("dlgConnect").close();})
+    .catch(function(e){$("cErr").textContent="Session not usable ("+e.message+"). Use username/password.";});
+});
+$("cOk").addEventListener("click",function(){
+  var u=$("cUser").value.trim(), p=$("cPass").value;
+  if(!u||!p){$("cErr").textContent="Username and password required.";return;}
+  $("cErr").textContent="Logging in…";
+  login(u,p,$("cProvider").value.trim()).then(loadLive).then(function(){
+    $("cPass").value=""; $("dlgConnect").close();
+  }).catch(function(e){ $("cPass").value="";
+    $("cErr").textContent=(e instanceof TypeError)?"Network/CORS error – is this page served by the BIG-IP itself?":e.message; });
+});
+
+$("btnImport").addEventListener("click",function(){$("iErr").textContent="";$("dlgImport").showModal();});
+$("iCancel").addEventListener("click",function(){$("dlgImport").close();});
+$("iFile").addEventListener("change",function(){var f=this.files[0]; if(!f) return;
+  var r=new FileReader(); r.onload=function(){$("iText").value=r.result;}; r.readAsText(f);});
+$("iOk").addEventListener("click",function(){
+  try{ var items=parseImport($("iText").value);
+    if(S.token) { S.token=null; }
+    loadData(items,"import"); log("Imported "+S.data.length+" variables."); $("dlgImport").close(); $("iText").value="";
+  }catch(e){$("iErr").textContent=e.message;}
+});
+window.addEventListener("beforeunload",function(e){ if(Object.keys(S.staged).length){e.preventDefault();e.returnValue="";} });
+
+/* init */
+loadData(DEMO,"demo"); log("Ready. Demo data loaded.");
+})();
+</script>
+</body>
+</html>
