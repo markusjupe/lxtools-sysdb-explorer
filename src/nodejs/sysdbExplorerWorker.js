@@ -1,6 +1,6 @@
 /*
- * TMOS sys db Explorer - iControl LX worker (v0.3.0)
- * Authored by Markus Jupe - for lab use only
+ * TMOS sys db Explorer - iControl LX worker (v1.0.0)
+ * Authored by Markus Jupe - for lab / debug use only
  *
  * Endpoint: /mgmt/shared/sysdb-explorer
  *   GET    -> package info and Applications LX registration status
@@ -17,7 +17,7 @@
  */
 "use strict";
 
-var VERSION = "0.3.0";
+var VERSION = "1.0.0";
 var MAX_LEN = 1024;
 var BLOCK_NAME = "TMOS sys db Explorer";
 var PRESENTATION = "https://localhost/iapps/f5-sysdb-explorer/index.html";
