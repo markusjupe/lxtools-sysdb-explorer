@@ -9,8 +9,8 @@
 
 | | |
 |---|---|
-| Version | 1.0.1 |
-| Package | `TMOS-sys-db-explorer-1.0.1-1.noarch.rpm` |
+| Version | 1.0.2 |
+| Package | `TMOS-sys-db-explorer-1.0.2-1.noarch.rpm` |
 | Type | iApps LX / iControl LX extension (presentation + Node.js worker) |
 | User interface | English, embedded in the BIG-IP GUI (iApps › Application Services › Applications LX) |
 | Authentication | existing session of the BIG-IP GUI (no separate login) |
@@ -93,12 +93,12 @@ Tested by the author in a lab. Compatibility with other TMOS versions must be ve
 
 ```bash
 # 1. Copy the RPM to the BIG-IP
-scp TMOS-sys-db-explorer-1.0.1-1.noarch.rpm root@<bigip>:/var/config/rest/downloads/
+scp TMOS-sys-db-explorer-1.0.2-1.noarch.rpm root@<bigip>:/var/config/rest/downloads/
 
 # 2. Install on the BIG-IP (curl prompts for the password)
 curl -sku admin -H "Content-Type: application/json" -X POST \
   https://localhost/mgmt/shared/iapp/package-management-tasks \
-  -d '{"operation":"INSTALL","packageFilePath":"/var/config/rest/downloads/TMOS-sys-db-explorer-1.0.1-1.noarch.rpm"}'
+  -d '{"operation":"INSTALL","packageFilePath":"/var/config/rest/downloads/TMOS-sys-db-explorer-1.0.2-1.noarch.rpm"}'
 
 # 3. Check the status (id from the response) – expected: "status": "FINISHED"
 curl -sku admin https://localhost/mgmt/shared/iapp/package-management-tasks/<id>
@@ -130,7 +130,7 @@ curl -sku admin -X DELETE https://localhost/mgmt/shared/sysdb-explorer
 # 2. Remove the package
 curl -sku admin -H "Content-Type: application/json" -X POST \
   https://localhost/mgmt/shared/iapp/package-management-tasks \
-  -d '{"operation":"UNINSTALL","packageName":"TMOS-sys-db-explorer-1.0.1-1.noarch"}'
+  -d '{"operation":"UNINSTALL","packageName":"TMOS-sys-db-explorer-1.0.2-1.noarch"}'
 ```
 
 **HA:** the package is not distributed by config sync. Install it separately on each peer.
@@ -220,7 +220,7 @@ Requirement: `rpmbuild` (Linux).
 
 ```bash
 ./build.sh
-# Result: dist/TMOS-sys-db-explorer-1.0.1-1.noarch.rpm and dist/SHA256SUMS
+# Result: dist/TMOS-sys-db-explorer-1.0.2-1.noarch.rpm and dist/SHA256SUMS
 ```
 
 The RPM is built with a gzip payload so that older rpm versions on TMOS can read it. The files are installed under `/var/config/rest/iapps/TMOS-sys-db-explorer/` owned by `restnoded`.
