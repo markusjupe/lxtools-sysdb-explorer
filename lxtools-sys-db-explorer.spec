@@ -1,4 +1,4 @@
-Summary: F5 TMOS sys db Explorer - iApps LX package (UI + audit extension)
+Summary: lxtools sys db Explorer - iApps LX package (UI + audit extension)
 Name: lxtools-sys-db-explorer
 Version: 1.0.2
 Release: 1
@@ -13,9 +13,9 @@ Packager: Markus Jupe
 %define __os_install_post %{nil}
 
 %description
-Web UI to read TMOS sys db variables via iControl REST, show curated
+Web UI to read sys db variables via iControl REST, show curated
 explanations/best practices and apply controlled changes. Includes an
-iControl LX worker at /mgmt/shared/sysdb-explorer for audit logging
+iControl LX worker at /mgmt/shared/lxtools-sys-db-explorer for audit logging
 and Applications LX registration.
 
 %prep

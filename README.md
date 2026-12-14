@@ -1,4 +1,4 @@
-# F5 TMOS sys db Explorer
+# lxtools sys db Explorer
 
 **Web UI to read, evaluate, change and export the BigDB variables (`sys db`) of an F5 BIG-IP – as an iApps LX package installed directly on the device.**
 
@@ -7,13 +7,13 @@
 
 ## About
 
-TMOS sys db Explorer is a web UI that runs on the BIG-IP itself. It shows every `sys db` variable with its current value, default, valid range and a short explanation, and lets you stage, review and apply changes, or export the settings as JSON, CSV, tmsh or Markdown.
+lxtools sys db Explorer is a web UI that runs on the BIG-IP itself. It shows every `sys db` variable with its current value, default, valid range and a short explanation, and lets you stage, review and apply changes, or export the settings as JSON, CSV, tmsh or Markdown.
 
 - **Runs on:** BIG-IP 21.1 and 17.5.1 as an iApps LX package, opened from *Applications LX*
 - **Uses:** the existing GUI session of an administrator. No separate login, no stored credentials
 - **Status:** version 1.0.2, tested in a lab. Community project, not an F5 product and not supported by F5
 
-![Variables view](docs/F5_TMOS_SYS_DB_EXPLORER_iAppsLX_Variables.png)
+![Variables view](docs/lxtools_sys_db_explorer_iAppsLX_Variables.png)
 
 | | |
 |---|---|
@@ -69,14 +69,14 @@ https://<bigip>/iapps/lxtools-sys-db-explorer/index.html      ← presentation (
    ├── GET    /mgmt/tm/sys/db                            ← read variables
    ├── PATCH  /mgmt/tm/sys/db/<name>  {"value": "..."}   ← change a variable (under the user's role)
    ├── GET    /mgmt/tm/sys/global-settings, /sys/version ← hostname, version
-   └── /mgmt/shared/sysdb-explorer                       ← own iControl LX worker
+   └── /mgmt/shared/lxtools-sys-db-explorer                       ← own iControl LX worker
           GET    status / registration
           POST   audit entry → restnoded.log
           DELETE remove the Applications LX entry
 ```
 
 - The worker **does not change any configuration itself.** All changes go through the standard REST API, using the session and role of the logged-in user.
-- On start, the worker registers an iApps LX block "TMOS sys db Explorer" (noop processor) so the UI appears under *Applications LX*.
+- On start, the worker registers an iApps LX block "lxtools sys db Explorer" (noop processor) so the UI appears under *Applications LX*.
 
 ## Requirements
 
@@ -95,7 +95,7 @@ Tested by the author in a lab on TMOS 21.1.0.4 and 17.5.1. Compatibility with ot
    touch /var/config/rest/iapps/enable
    ```
 2. **iApps › Package Management LX › Import** → select the RPM → **Upload**
-3. After about 10 seconds, **iApps › Application Services › Applications LX › TMOS sys db Explorer** appears
+3. After about 10 seconds, **iApps › Application Services › Applications LX › lxtools sys db Explorer** appears
 
 ### Option B – CLI (recommended)
 
@@ -112,12 +112,12 @@ curl -sku admin -H "Content-Type: application/json" -X POST \
 curl -sku admin https://localhost/mgmt/shared/iapp/package-management-tasks/<id>
 
 # 4. Check the worker and the Applications LX registration
-curl -sku admin https://localhost/mgmt/shared/sysdb-explorer
+curl -sku admin https://localhost/mgmt/shared/lxtools-sys-db-explorer
 ```
 
 > Note: on newer TMOS versions, `restcurl` without `-u` sends no authentication (401). Therefore use `curl -u` against `localhost`.
 
-Open it via GUI → *Applications LX* → **TMOS sys db Explorer**, or directly at `https://<bigip>/iapps/lxtools-sys-db-explorer/index.html`.
+Open it via GUI → *Applications LX* → **lxtools sys db Explorer**, or directly at `https://<bigip>/iapps/lxtools-sys-db-explorer/index.html`.
 
 ## Update and uninstall
 
@@ -133,7 +133,7 @@ curl -sku admin -H "Content-Type: application/json" -X POST \
 
 ```bash
 # 1. Remove the Applications LX entry
-curl -sku admin -X DELETE https://localhost/mgmt/shared/sysdb-explorer
+curl -sku admin -X DELETE https://localhost/mgmt/shared/lxtools-sys-db-explorer
 
 # 2. Remove the package
 curl -sku admin -H "Content-Type: application/json" -X POST \
@@ -167,7 +167,7 @@ curl -sku admin -H "Content-Type: application/json" -X POST \
 
 ## Export formats
 
-![Export view](docs/F5_TMOS_SYS_DB_EXPLORER_iAppsLX_Export_Settings.png)
+![Export view](docs/lxtools_sys_db_explorer_iAppsLX_Export_Settings.png)
 
 | Format | File | Content | Use |
 |---|---|---|---|
@@ -214,7 +214,7 @@ Relevant control references, e.g. ISO/IEC 27001:2022 A.8.9 (configuration manage
 | Symptom | Cause / solution |
 |---|---|
 | `401 … no user authentication header` with `restcurl` | use `curl -sku admin https://localhost/mgmt/...` |
-| Package not shown under *Applications LX* | wait about 10 s; check `applicationsLx.error` in `GET /mgmt/shared/sysdb-explorer`; log: `grep sysdb-explorer /var/log/restnoded/restnoded.log` |
+| Package not shown under *Applications LX* | wait about 10 s; check `applicationsLx.error` in `GET /mgmt/shared/lxtools-sys-db-explorer`; log: `grep lxtools-sys-db-explorer /var/log/restnoded/restnoded.log` |
 | Red notice "Not authenticated" | GUI session expired → log in again in the Configuration utility → *Reload from device* |
 | "Not authorized" (403) | the user's role does not allow the action |
 | Garbled characters (`â€º`) | fixed in v0.2.1 (page is pure ASCII); clear the browser cache (Ctrl+F5) |
@@ -239,7 +239,7 @@ The RPM is built with a gzip payload so that older rpm versions on TMOS can read
 lxtools-sys-db-explorer/
 ├── src/
 │   ├── presentation/index.html          # UI (HTML/CSS/JS embedded, pure ASCII)
-│   └── nodejs/sysdbExplorerWorker.js    # iControl LX worker
+│   └── nodejs/lxtools-sys-db-explorer-worker.js    # iControl LX worker
 ├── docs/                                # screenshots from a lab device
 ├── lxtools-sys-db-explorer.spec               # RPM spec
 ├── build.sh                             # build script

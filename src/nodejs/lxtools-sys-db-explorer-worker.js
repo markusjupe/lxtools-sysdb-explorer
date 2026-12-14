@@ -1,8 +1,8 @@
 /*
- * F5 TMOS sys db Explorer - iControl LX worker (v1.0.2)
+ * lxtools sys db Explorer - iControl LX worker (v1.0.2)
  * Authored by Markus Jupe - for lab / debug use only
  *
- * Endpoint: /mgmt/shared/sysdb-explorer
+ * Endpoint: /mgmt/shared/lxtools-sys-db-explorer
  *   GET    -> package info and Applications LX registration status
  *   POST   -> audit entry {name, oldValue, newValue, ts}; written to the
  *             restnoded log (/var/log/restnoded/restnoded.log)
@@ -19,19 +19,19 @@
 
 var VERSION = "1.0.2";
 var MAX_LEN = 1024;
-var BLOCK_NAME = "TMOS sys db Explorer";
+var BLOCK_NAME = "lxtools sys db Explorer";
 var PRESENTATION = "https://localhost/iapps/lxtools-sys-db-explorer/index.html";
 var NOOP_PROCESSOR = "https://localhost/mgmt/shared/iapp/processors/noop";
 
-function SysdbExplorerWorker() {
+function LxtoolsSysDbExplorerWorker() {
     this.state = { blockId: null, blockError: null };
 }
 
-SysdbExplorerWorker.prototype.WORKER_URI_PATH = "shared/sysdb-explorer";
-SysdbExplorerWorker.prototype.isPublic = true;
+LxtoolsSysDbExplorerWorker.prototype.WORKER_URI_PATH = "shared/lxtools-sys-db-explorer";
+LxtoolsSysDbExplorerWorker.prototype.isPublic = true;
 
 /* ---------------------------- helpers ---------------------------- */
-SysdbExplorerWorker.prototype.blocksUri = function (suffix) {
+LxtoolsSysDbExplorerWorker.prototype.blocksUri = function (suffix) {
     var p = "/shared/iapp/blocks" + (suffix || "");
     if (this.restHelper && typeof this.restHelper.makeRestjavadUri === "function") {
         return this.restHelper.makeRestjavadUri(p);
@@ -39,7 +39,7 @@ SysdbExplorerWorker.prototype.blocksUri = function (suffix) {
     return require("url").parse("http://localhost:8100/mgmt" + p);
 };
 
-SysdbExplorerWorker.prototype.op = function (uri, body) {
+LxtoolsSysDbExplorerWorker.prototype.op = function (uri, body) {
     var o = this.restOperationFactory.createRestOperationInstance().setUri(uri);
     if (typeof o.setIsSetBasicAuthHeader === "function") { o.setIsSetBasicAuthHeader(true); }
     if (typeof o.setIdentifiedDeviceRequest === "function") { o.setIdentifiedDeviceRequest(true); }
@@ -48,7 +48,7 @@ SysdbExplorerWorker.prototype.op = function (uri, body) {
     return o;
 };
 
-SysdbExplorerWorker.prototype.findBlocks = function () {
+LxtoolsSysDbExplorerWorker.prototype.findBlocks = function () {
     var self = this;
     return this.restRequestSender.sendGet(this.op(this.blocksUri())).then(function (resp) {
         var b = resp.getBody() || {};
@@ -56,12 +56,12 @@ SysdbExplorerWorker.prototype.findBlocks = function () {
     });
 };
 
-SysdbExplorerWorker.prototype.registerBlock = function () {
+LxtoolsSysDbExplorerWorker.prototype.registerBlock = function () {
     var self = this;
     return this.findBlocks().then(function (found) {
         if (found.length) {
             self.state.blockId = found[0].id;
-            self.logger.info("[sysdb-explorer] Applications LX entry exists: " + found[0].id);
+            self.logger.info("[lxtools-sys-db-explorer] Applications LX entry exists: " + found[0].id);
             return null;
         }
         var block = {
@@ -75,21 +75,21 @@ SysdbExplorerWorker.prototype.registerBlock = function () {
         return self.restRequestSender.sendPost(self.op(self.blocksUri(), block)).then(function (resp) {
             var b = resp.getBody() || {};
             self.state.blockId = b.id || null;
-            self.logger.info("[sysdb-explorer] Applications LX entry registered: " + self.state.blockId);
+            self.logger.info("[lxtools-sys-db-explorer] Applications LX entry registered: " + self.state.blockId);
         });
     }).then(null, function (err) {
         self.state.blockError = String(err && err.message ? err.message : err);
-        self.logger.warning("[sysdb-explorer] could not register Applications LX entry: " + self.state.blockError);
+        self.logger.warning("[lxtools-sys-db-explorer] could not register Applications LX entry: " + self.state.blockError);
     });
 };
 
 /* --------------------------- lifecycle --------------------------- */
-SysdbExplorerWorker.prototype.onStart = function (success) {
-    this.logger.info("[sysdb-explorer] worker started, version " + VERSION);
+LxtoolsSysDbExplorerWorker.prototype.onStart = function (success) {
+    this.logger.info("[lxtools-sys-db-explorer] worker started, version " + VERSION);
     success();
 };
 
-SysdbExplorerWorker.prototype.onStartCompleted = function (success) {
+LxtoolsSysDbExplorerWorker.prototype.onStartCompleted = function (success) {
     var self = this;
     // give restjavad a moment after restnoded start, then register (non-blocking)
     setTimeout(function () { self.registerBlock(); }, 5000);
@@ -97,9 +97,9 @@ SysdbExplorerWorker.prototype.onStartCompleted = function (success) {
 };
 
 /* ---------------------------- handlers --------------------------- */
-SysdbExplorerWorker.prototype.onGet = function (restOperation) {
+LxtoolsSysDbExplorerWorker.prototype.onGet = function (restOperation) {
     restOperation.setBody({
-        name: "sysdb-explorer",
+        name: "lxtools-sys-db-explorer",
         version: VERSION,
         audit: true,
         applicationsLx: { blockId: this.state.blockId, error: this.state.blockError }
@@ -112,7 +112,7 @@ function clean(v) {
     return String(v).replace(/[\r\n\t]/g, " ").substring(0, MAX_LEN);
 }
 
-SysdbExplorerWorker.prototype.onPost = function (restOperation) {
+LxtoolsSysDbExplorerWorker.prototype.onPost = function (restOperation) {
     var body = restOperation.getBody() || {};
     var name = clean(body.name);
 
@@ -137,12 +137,12 @@ SysdbExplorerWorker.prototype.onPost = function (restOperation) {
         newValue: clean(body.newValue)
     };
 
-    this.logger.info("[sysdb-explorer][AUDIT] " + JSON.stringify(entry));
+    this.logger.info("[lxtools-sys-db-explorer][AUDIT] " + JSON.stringify(entry));
     restOperation.setBody({ code: 200, logged: entry });
     this.completeRestOperation(restOperation);
 };
 
-SysdbExplorerWorker.prototype.onDelete = function (restOperation) {
+LxtoolsSysDbExplorerWorker.prototype.onDelete = function (restOperation) {
     var self = this;
     this.findBlocks().then(function (found) {
         var chain = Promise.resolve();
@@ -154,7 +154,7 @@ SysdbExplorerWorker.prototype.onDelete = function (restOperation) {
         return chain.then(function () { return found.length; });
     }).then(function (n) {
         self.state.blockId = null;
-        self.logger.info("[sysdb-explorer] removed " + n + " Applications LX entr(y/ies)");
+        self.logger.info("[lxtools-sys-db-explorer] removed " + n + " Applications LX entr(y/ies)");
         restOperation.setBody({ code: 200, removed: n });
         self.completeRestOperation(restOperation);
     }, function (err) {
@@ -164,4 +164,4 @@ SysdbExplorerWorker.prototype.onDelete = function (restOperation) {
     });
 };
 
-module.exports = SysdbExplorerWorker;
+module.exports = LxtoolsSysDbExplorerWorker;
