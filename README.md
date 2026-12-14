@@ -76,7 +76,7 @@ https://<bigip>/iapps/lxtools-sys-db-explorer/index.html      ← presentation (
 ```
 
 - The worker **does not change any configuration itself.** All changes go through the standard REST API, using the session and role of the logged-in user.
-- On start, the worker registers an iApps LX block "lxtools sys db Explorer" (noop processor) so the UI appears under *Applications LX*.
+- On start, the worker registers an iApps LX block "LXTools sys db explorer" (noop processor) so the UI appears under *Applications LX*.
 
 ## Requirements
 
@@ -95,7 +95,7 @@ Tested by the author in a lab on TMOS 21.1.0.4 and 17.5.1. Compatibility with ot
    touch /var/config/rest/iapps/enable
    ```
 2. **iApps › Package Management LX › Import** → select the RPM → **Upload**
-3. After about 10 seconds, **iApps › Application Services › Applications LX › lxtools sys db Explorer** appears
+3. After about 10 seconds, **iApps › Application Services › Applications LX › LXTools sys db explorer** appears
 
 ### Option B – CLI (recommended)
 
@@ -117,7 +117,7 @@ curl -sku admin https://localhost/mgmt/shared/lxtools-sys-db-explorer
 
 > Note: on newer TMOS versions, `restcurl` without `-u` sends no authentication (401). Therefore use `curl -u` against `localhost`.
 
-Open it via GUI → *Applications LX* → **lxtools sys db Explorer**, or directly at `https://<bigip>/iapps/lxtools-sys-db-explorer/index.html`.
+Open it via GUI → *Applications LX* → **LXTools sys db explorer**, or directly at `https://<bigip>/iapps/lxtools-sys-db-explorer/index.html`.
 
 ## Update and uninstall
 

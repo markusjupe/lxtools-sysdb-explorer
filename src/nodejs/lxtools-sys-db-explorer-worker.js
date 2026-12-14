@@ -19,7 +19,7 @@
 
 var VERSION = "1.0.2";
 var MAX_LEN = 1024;
-var BLOCK_NAME = "lxtools sys db Explorer";
+var BLOCK_NAME = "LXTools sys db explorer";
 var PRESENTATION = "https://localhost/iapps/lxtools-sys-db-explorer/index.html";
 var NOOP_PROCESSOR = "https://localhost/mgmt/shared/iapp/processors/noop";
 
