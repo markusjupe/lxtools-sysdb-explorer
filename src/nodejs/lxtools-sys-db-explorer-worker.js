@@ -66,7 +66,9 @@ LxtoolsSysDbExplorerWorker.prototype.registerBlock = function () {
         }
         var block = {
             name: BLOCK_NAME,
-            state: "BOUND",
+            // UNBOUND, not BOUND: restnoded refuses to delete a BOUND block,
+            // so a BOUND entry would survive UNINSTALL.
+            state: "UNBOUND",
             configurationProcessorReference: { link: NOOP_PROCESSOR },
             presentationHtmlReference: { link: PRESENTATION },
             inputProperties: [],
