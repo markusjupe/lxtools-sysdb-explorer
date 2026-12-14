@@ -7,7 +7,7 @@ rm -rf "$TOP" && mkdir -p "$TOP"/{BUILD,RPMS,SOURCES,SPECS,SRPMS} "$MAIN/dist"
 rpmbuild -bb \
   --define "main $MAIN" \
   --define "_topdir $TOP" \
-  "$MAIN/TMOS-sys-db-explorer.spec"
+  "$MAIN/lxtools-sys-db-explorer.spec"
 find "$TOP/RPMS" -name '*.rpm' -exec cp {} "$MAIN/dist/" \;
 ( cd "$MAIN/dist" && sha256sum *.rpm > SHA256SUMS )
 ls -l "$MAIN/dist"

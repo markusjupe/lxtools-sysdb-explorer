@@ -18,7 +18,7 @@ TMOS sys db Explorer is a web UI that runs on the BIG-IP itself. It shows every 
 | | |
 |---|---|
 | Version | 1.0.2 |
-| Package | `TMOS-sys-db-explorer-1.0.2-1.noarch.rpm` |
+| Package | `lxtools-sys-db-explorer-1.0.2-1.noarch.rpm` |
 | Type | iApps LX / iControl LX extension (presentation + Node.js worker) |
 | User interface | English, embedded in the BIG-IP GUI (iApps › Application Services › Applications LX) |
 | Authentication | existing session of the BIG-IP GUI (no separate login) |
@@ -64,7 +64,7 @@ TMOS sys db Explorer is a web UI that runs on the BIG-IP itself. It shows every 
 Browser (BIG-IP GUI session)
    │  same origin, session cookie
    ▼
-https://<bigip>/iapps/TMOS-sys-db-explorer/index.html      ← presentation (static HTML/CSS/JS)
+https://<bigip>/iapps/lxtools-sys-db-explorer/index.html      ← presentation (static HTML/CSS/JS)
    │
    ├── GET    /mgmt/tm/sys/db                            ← read variables
    ├── PATCH  /mgmt/tm/sys/db/<name>  {"value": "..."}   ← change a variable (under the user's role)
@@ -101,12 +101,12 @@ Tested by the author in a lab on TMOS 21.1.0.4 and 17.5.1. Compatibility with ot
 
 ```bash
 # 1. Copy the RPM to the BIG-IP
-scp TMOS-sys-db-explorer-1.0.2-1.noarch.rpm root@<bigip>:/var/config/rest/downloads/
+scp lxtools-sys-db-explorer-1.0.2-1.noarch.rpm root@<bigip>:/var/config/rest/downloads/
 
 # 2. Install on the BIG-IP (curl prompts for the password)
 curl -sku admin -H "Content-Type: application/json" -X POST \
   https://localhost/mgmt/shared/iapp/package-management-tasks \
-  -d '{"operation":"INSTALL","packageFilePath":"/var/config/rest/downloads/TMOS-sys-db-explorer-1.0.2-1.noarch.rpm"}'
+  -d '{"operation":"INSTALL","packageFilePath":"/var/config/rest/downloads/lxtools-sys-db-explorer-1.0.2-1.noarch.rpm"}'
 
 # 3. Check the status (id from the response) – expected: "status": "FINISHED"
 curl -sku admin https://localhost/mgmt/shared/iapp/package-management-tasks/<id>
@@ -117,7 +117,7 @@ curl -sku admin https://localhost/mgmt/shared/sysdb-explorer
 
 > Note: on newer TMOS versions, `restcurl` without `-u` sends no authentication (401). Therefore use `curl -u` against `localhost`.
 
-Open it via GUI → *Applications LX* → **TMOS sys db Explorer**, or directly at `https://<bigip>/iapps/TMOS-sys-db-explorer/index.html`.
+Open it via GUI → *Applications LX* → **TMOS sys db Explorer**, or directly at `https://<bigip>/iapps/lxtools-sys-db-explorer/index.html`.
 
 ## Update and uninstall
 
@@ -126,7 +126,7 @@ Open it via GUI → *Applications LX* → **TMOS sys db Explorer**, or directly 
 ```bash
 curl -sku admin -H "Content-Type: application/json" -X POST \
   https://localhost/mgmt/shared/iapp/package-management-tasks \
-  -d '{"operation":"UNINSTALL","packageName":"<installed version, e.g. TMOS-sys-db-explorer-1.0.1-1.noarch>"}'
+  -d '{"operation":"UNINSTALL","packageName":"<installed version, e.g. lxtools-sys-db-explorer-1.0.1-1.noarch>"}'
 ```
 
 **Uninstall:**
@@ -138,7 +138,7 @@ curl -sku admin -X DELETE https://localhost/mgmt/shared/sysdb-explorer
 # 2. Remove the package
 curl -sku admin -H "Content-Type: application/json" -X POST \
   https://localhost/mgmt/shared/iapp/package-management-tasks \
-  -d '{"operation":"UNINSTALL","packageName":"TMOS-sys-db-explorer-1.0.2-1.noarch"}'
+  -d '{"operation":"UNINSTALL","packageName":"lxtools-sys-db-explorer-1.0.2-1.noarch"}'
 ```
 
 **HA:** the package is not distributed by config sync. Install it separately on each peer.
@@ -228,20 +228,20 @@ Requirement: `rpmbuild` (Linux).
 
 ```bash
 ./build.sh
-# Result: dist/TMOS-sys-db-explorer-1.0.2-1.noarch.rpm and dist/SHA256SUMS
+# Result: dist/lxtools-sys-db-explorer-1.0.2-1.noarch.rpm and dist/SHA256SUMS
 ```
 
-The RPM is built with a gzip payload so that older rpm versions on TMOS can read it. The files are installed under `/var/config/rest/iapps/TMOS-sys-db-explorer/` owned by `restnoded`.
+The RPM is built with a gzip payload so that older rpm versions on TMOS can read it. The files are installed under `/var/config/rest/iapps/lxtools-sys-db-explorer/` owned by `restnoded`.
 
 ## Project structure
 
 ```
-TMOS-sys-db-explorer/
+lxtools-sys-db-explorer/
 ├── src/
 │   ├── presentation/index.html          # UI (HTML/CSS/JS embedded, pure ASCII)
 │   └── nodejs/sysdbExplorerWorker.js    # iControl LX worker
 ├── docs/                                # screenshots from a lab device
-├── TMOS-sys-db-explorer.spec               # RPM spec
+├── lxtools-sys-db-explorer.spec               # RPM spec
 ├── build.sh                             # build script
 └── README.md
 ```
