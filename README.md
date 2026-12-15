@@ -3,8 +3,6 @@
 **Web UI to read, evaluate, change and export the BigDB variables (`sys db`) of an F5 BIG-IP – as an iApps LX package installed directly on the device.**
 
 > **For lab / debug use only.** Community tool – not an F5 product and not supported by F5.
-> Authored by **Markus Jupe**.
-
 > **Important: do not change sys db variables without F5 Support.** Many of these variables are internal or undocumented, and a wrong value can affect traffic, stability or supportability of the system. Use sys db Explorer first of all to look, search and document. Change a value only when F5 Support or an F5 K-article for your TMOS version tells you to, in a lab first, with an approved change, a current UCS backup and a rollback plan.
 
 ## About
