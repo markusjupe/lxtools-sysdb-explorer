@@ -5,6 +5,8 @@
 > **For lab / debug use only.** Community tool – not an F5 product and not supported by F5.
 > Authored by **Markus Jupe**.
 
+> **Important: do not change sys db variables without F5 Support.** Many of these variables are internal or undocumented, and a wrong value can affect traffic, stability or supportability of the system. Use sys db Explorer first of all to look, search and document. Change a value only when F5 Support or an F5 K-article for your TMOS version tells you to, in a lab first, with an approved change, a current UCS backup and a rollback plan.
+
 ## About
 
 lxtools sys db Explorer is a web UI that runs on the BIG-IP itself. It shows every `sys db` variable with its current value, default, valid range and a short explanation, and lets you stage, review and apply changes, or export the settings as JSON, CSV, tmsh or Markdown.
