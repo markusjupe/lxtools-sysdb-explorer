@@ -1,6 +1,6 @@
 Summary: lxtools sys db Explorer - iApps LX package (UI + audit extension)
 Name: lxtools-sysdb-explorer
-Version: 1.0.3
+Version: 1.0.4
 Release: 1
 BuildArch: noarch
 Group: Development/Tools

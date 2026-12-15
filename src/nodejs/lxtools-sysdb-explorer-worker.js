@@ -1,5 +1,5 @@
 /*
- * lxtools sys db Explorer - iControl LX worker (v1.0.3)
+ * lxtools sys db Explorer - iControl LX worker (v1.0.4)
  * Authored by Markus Jupe - for lab / debug use only
  *
  * Endpoint: /mgmt/shared/lxtools-sysdb-explorer
@@ -17,7 +17,7 @@
  */
 "use strict";
 
-var VERSION = "1.0.3";
+var VERSION = "1.0.4";
 var MAX_LEN = 1024;
 var BLOCK_NAME = "LXTools sys db explorer";
 var PRESENTATION = "https://localhost/iapps/lxtools-sysdb-explorer/index.html";
@@ -59,10 +59,19 @@ LxtoolsSysDbExplorerWorker.prototype.findBlocks = function () {
 LxtoolsSysDbExplorerWorker.prototype.registerBlock = function () {
     var self = this;
     return this.findBlocks().then(function (found) {
-        if (found.length) {
-            self.state.blockId = found[0].id;
-            self.logger.info("[lxtools-sysdb-explorer] Applications LX entry exists: " + found[0].id);
+        // Reuse only a block that points at this version's page. A block with the
+        // same name but another link (left by an older version) is ignored, so a
+        // fresh block is created instead of inheriting a dead link.
+        var ours = found.filter(function (i) {
+            return i.presentationHtmlReference && i.presentationHtmlReference.link === PRESENTATION;
+        });
+        if (ours.length) {
+            self.state.blockId = ours[0].id;
+            self.logger.info("[lxtools-sysdb-explorer] Applications LX entry exists: " + ours[0].id);
             return null;
+        }
+        if (found.length) {
+            self.logger.warning("[lxtools-sysdb-explorer] found " + found.length + " block(s) named '" + BLOCK_NAME + "' with another page link; creating a new one");
         }
         var block = {
             name: BLOCK_NAME,
