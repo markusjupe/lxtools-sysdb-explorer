@@ -100,25 +100,23 @@ Open it via GUI → *Applications LX* → **LXTools sys db explorer**, or direct
 
 ## Update and uninstall
 
-**Update:** uninstall the old version, install the new one, and reload the page with Ctrl+F5. The Applications LX entry is kept and is not created twice.
+**Update:** uninstall the installed version, install the new RPM, and reload the page with Ctrl+F5.
+
+The worker reuses an existing *LXTools sys db explorer* entry only if its page link matches the installed version. An entry left by an older version is not reused, and a new one is created next to it. Such an older entry is in state `BOUND`, which the API cannot remove (see [Troubleshooting](#troubleshooting)).
 
 ```bash
-curl -sku admin -H "Content-Type: application/json" -X POST \
-  https://localhost/mgmt/shared/iapp/package-management-tasks \
-  -d '{"operation":"UNINSTALL","packageName":"<installed version, e.g. lxtools-sysdb-explorer-1.0.1-1.noarch>"}'
-```
-
-**Uninstall:**
-
-```bash
-# 1. Remove the Applications LX entry
+# 1. Remove the Applications LX entry (may return 500 "state BOUND" for entries from older versions; continue anyway)
 curl -sku admin -X DELETE https://localhost/mgmt/shared/lxtools-sysdb-explorer
 
-# 2. Remove the package
+# 2. Uninstall the installed version (use the name shown by installed-packages, e.g. lxtools-sysdb-explorer-1.0.3-1.noarch)
 curl -sku admin -H "Content-Type: application/json" -X POST \
   https://localhost/mgmt/shared/iapp/package-management-tasks \
-  -d '{"operation":"UNINSTALL","packageName":"lxtools-sysdb-explorer-1.0.4-1.noarch"}'
+  -d '{"operation":"UNINSTALL","packageName":"<installed version>"}'
+
+# 3. Install the new RPM (see Installation, Option B, step 2)
 ```
+
+**Uninstall:** the same as steps 1 and 2 above, with `lxtools-sysdb-explorer-1.0.4-1.noarch` as the package name.
 
 **HA:** the package is not distributed by config sync. Install it separately on each peer.
 
@@ -193,6 +191,8 @@ Relevant control references, e.g. ISO/IEC 27001:2022 A.8.9 (configuration manage
 | Symptom | Cause / solution |
 |---|---|
 | `401 … no user authentication header` with `restcurl` | use `curl -sku admin https://localhost/mgmt/...` |
+| Two "LXTools sys db explorer" entries under *Applications LX*, one opens a missing page | the older entry is in state `BOUND` (check `GET /mgmt/shared/iapp/blocks`). The API cannot change or delete it and the worker does not touch it. Remove it on the device with root access, or ask F5 Support |
+| `DELETE /mgmt/shared/lxtools-sysdb-explorer` returns 500 "state BOUND" | an entry created by an older version. Continue with the uninstall; the entry stays listed as described above |
 | Package not shown under *Applications LX* | wait about 10 s; check `applicationsLx.error` in `GET /mgmt/shared/lxtools-sysdb-explorer`; log: `grep lxtools-sysdb-explorer /var/log/restnoded/restnoded.log` |
 | Red notice "Not authenticated" | GUI session expired → log in again in the Configuration utility → *Reload from device* |
 | "Not authorized" (403) | the user's role does not allow the action |
@@ -217,11 +217,11 @@ The RPM is built with a gzip payload so that older rpm versions on TMOS can read
 ```
 lxtools-sysdb-explorer/
 ├── src/
-│   ├── presentation/index.html          # UI (HTML/CSS/JS embedded, pure ASCII)
-│   └── nodejs/lxtools-sysdb-explorer-worker.js    # iControl LX worker
-├── docs/                                # screenshots from a lab device
-├── lxtools-sysdb-explorer.spec               # RPM spec
-├── build.sh                             # build script
+│   ├── presentation/index.html            # UI (HTML/CSS/JS embedded, pure ASCII)
+│   └── nodejs/lxtools-sysdb-explorer-worker.js   # iControl LX worker
+├── docs/                                  # screenshots from a lab device
+├── lxtools-sysdb-explorer.spec            # RPM spec
+├── build.sh                               # build script
 └── README.md
 ```
 
