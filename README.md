@@ -11,7 +11,7 @@ lxtools sys db Explorer is a web UI that runs on the BIG-IP itself. It shows eve
 
 - **Runs on:** BIG-IP 21.1 and 17.5.1 as an iApps LX package, opened from *Applications LX*
 - **Uses:** the existing GUI session of an administrator. No separate login, no stored credentials
-- **Status:** version 1.0.2, tested in a lab. Community project, not an F5 product and not supported by F5
+- Community project, not an F5 product and not supported by F5
 
 ![Variables view](docs/lxtools_sys_db_explorer_iAppsLX_Variables.png)
 
