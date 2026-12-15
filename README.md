@@ -28,18 +28,17 @@ lxtools sys db Explorer is a web UI that runs on the BIG-IP itself. It shows eve
 ## Contents
 
 1. [Features](#features)
-2. [Architecture](#architecture)
-3. [Requirements](#requirements)
-4. [Installation](#installation)
-5. [Update and uninstall](#update-and-uninstall)
-6. [Usage](#usage)
-7. [Export formats](#export-formats)
-8. [Knowledge base](#knowledge-base)
-9. [Security](#security)
-10. [Troubleshooting](#troubleshooting)
-11. [Build from source](#build-from-source)
-12. [Project structure](#project-structure)
-13. [Disclaimer](#disclaimer)
+2. [Requirements](#requirements)
+3. [Installation](#installation)
+4. [Update and uninstall](#update-and-uninstall)
+5. [Usage](#usage)
+6. [Export formats](#export-formats)
+7. [Knowledge base](#knowledge-base)
+8. [Security](#security)
+9. [Troubleshooting](#troubleshooting)
+10. [Build from source](#build-from-source)
+11. [Project structure](#project-structure)
+12. [Disclaimer](#disclaimer)
 
 ---
 
@@ -57,26 +56,6 @@ lxtools sys db Explorer is a web UI that runs on the BIG-IP itself. It shows eve
 - **Import** of exports (`GET /mgmt/tm/sys/db` JSON, this tool's JSON export, `tmsh list sys db all-properties`) for offline analysis; writing is disabled there
 - **Integration into the BIG-IP GUI:** entry under Applications LX, color scheme of the Configuration utility, "Open in new tab" button
 - Hostname and TMOS version are displayed and included in exports
-
-## Architecture
-
-```
-Browser (BIG-IP GUI session)
-   │  same origin, session cookie
-   ▼
-https://<bigip>/iapps/lxtools-sysdb-explorer/index.html      ← presentation (static HTML/CSS/JS)
-   │
-   ├── GET    /mgmt/tm/sys/db                            ← read variables
-   ├── PATCH  /mgmt/tm/sys/db/<name>  {"value": "..."}   ← change a variable (under the user's role)
-   ├── GET    /mgmt/tm/sys/global-settings, /sys/version ← hostname, version
-   └── /mgmt/shared/lxtools-sysdb-explorer                       ← own iControl LX worker
-          GET    status / registration
-          POST   audit entry → restnoded.log
-          DELETE remove the Applications LX entry
-```
-
-- The worker **does not change any configuration itself.** All changes go through the standard REST API, using the session and role of the logged-in user.
-- On start, the worker registers an iApps LX block "LXTools sys db explorer" (noop processor) so the UI appears under *Applications LX*.
 
 ## Requirements
 
