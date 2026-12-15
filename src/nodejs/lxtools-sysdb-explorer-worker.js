@@ -1,5 +1,5 @@
 /*
- * lxtools sys db Explorer - iControl LX worker (v1.0.2)
+ * lxtools sys db Explorer - iControl LX worker (v1.0.3)
  * Authored by Markus Jupe - for lab / debug use only
  *
  * Endpoint: /mgmt/shared/lxtools-sysdb-explorer
@@ -17,7 +17,7 @@
  */
 "use strict";
 
-var VERSION = "1.0.2";
+var VERSION = "1.0.3";
 var MAX_LEN = 1024;
 var BLOCK_NAME = "LXTools sys db explorer";
 var PRESENTATION = "https://localhost/iapps/lxtools-sysdb-explorer/index.html";
