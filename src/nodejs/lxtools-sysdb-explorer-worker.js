@@ -2,7 +2,7 @@
  * lxtools sys db Explorer - iControl LX worker (v1.0.2)
  * Authored by Markus Jupe - for lab / debug use only
  *
- * Endpoint: /mgmt/shared/lxtools-sys-db-explorer
+ * Endpoint: /mgmt/shared/lxtools-sysdb-explorer
  *   GET    -> package info and Applications LX registration status
  *   POST   -> audit entry {name, oldValue, newValue, ts}; written to the
  *             restnoded log (/var/log/restnoded/restnoded.log)
@@ -20,14 +20,14 @@
 var VERSION = "1.0.2";
 var MAX_LEN = 1024;
 var BLOCK_NAME = "LXTools sys db explorer";
-var PRESENTATION = "https://localhost/iapps/lxtools-sys-db-explorer/index.html";
+var PRESENTATION = "https://localhost/iapps/lxtools-sysdb-explorer/index.html";
 var NOOP_PROCESSOR = "https://localhost/mgmt/shared/iapp/processors/noop";
 
 function LxtoolsSysDbExplorerWorker() {
     this.state = { blockId: null, blockError: null };
 }
 
-LxtoolsSysDbExplorerWorker.prototype.WORKER_URI_PATH = "shared/lxtools-sys-db-explorer";
+LxtoolsSysDbExplorerWorker.prototype.WORKER_URI_PATH = "shared/lxtools-sysdb-explorer";
 LxtoolsSysDbExplorerWorker.prototype.isPublic = true;
 
 /* ---------------------------- helpers ---------------------------- */
@@ -61,7 +61,7 @@ LxtoolsSysDbExplorerWorker.prototype.registerBlock = function () {
     return this.findBlocks().then(function (found) {
         if (found.length) {
             self.state.blockId = found[0].id;
-            self.logger.info("[lxtools-sys-db-explorer] Applications LX entry exists: " + found[0].id);
+            self.logger.info("[lxtools-sysdb-explorer] Applications LX entry exists: " + found[0].id);
             return null;
         }
         var block = {
@@ -77,17 +77,17 @@ LxtoolsSysDbExplorerWorker.prototype.registerBlock = function () {
         return self.restRequestSender.sendPost(self.op(self.blocksUri(), block)).then(function (resp) {
             var b = resp.getBody() || {};
             self.state.blockId = b.id || null;
-            self.logger.info("[lxtools-sys-db-explorer] Applications LX entry registered: " + self.state.blockId);
+            self.logger.info("[lxtools-sysdb-explorer] Applications LX entry registered: " + self.state.blockId);
         });
     }).then(null, function (err) {
         self.state.blockError = String(err && err.message ? err.message : err);
-        self.logger.warning("[lxtools-sys-db-explorer] could not register Applications LX entry: " + self.state.blockError);
+        self.logger.warning("[lxtools-sysdb-explorer] could not register Applications LX entry: " + self.state.blockError);
     });
 };
 
 /* --------------------------- lifecycle --------------------------- */
 LxtoolsSysDbExplorerWorker.prototype.onStart = function (success) {
-    this.logger.info("[lxtools-sys-db-explorer] worker started, version " + VERSION);
+    this.logger.info("[lxtools-sysdb-explorer] worker started, version " + VERSION);
     success();
 };
 
@@ -101,7 +101,7 @@ LxtoolsSysDbExplorerWorker.prototype.onStartCompleted = function (success) {
 /* ---------------------------- handlers --------------------------- */
 LxtoolsSysDbExplorerWorker.prototype.onGet = function (restOperation) {
     restOperation.setBody({
-        name: "lxtools-sys-db-explorer",
+        name: "lxtools-sysdb-explorer",
         version: VERSION,
         audit: true,
         applicationsLx: { blockId: this.state.blockId, error: this.state.blockError }
@@ -139,7 +139,7 @@ LxtoolsSysDbExplorerWorker.prototype.onPost = function (restOperation) {
         newValue: clean(body.newValue)
     };
 
-    this.logger.info("[lxtools-sys-db-explorer][AUDIT] " + JSON.stringify(entry));
+    this.logger.info("[lxtools-sysdb-explorer][AUDIT] " + JSON.stringify(entry));
     restOperation.setBody({ code: 200, logged: entry });
     this.completeRestOperation(restOperation);
 };
@@ -156,7 +156,7 @@ LxtoolsSysDbExplorerWorker.prototype.onDelete = function (restOperation) {
         return chain.then(function () { return found.length; });
     }).then(function (n) {
         self.state.blockId = null;
-        self.logger.info("[lxtools-sys-db-explorer] removed " + n + " Applications LX entr(y/ies)");
+        self.logger.info("[lxtools-sysdb-explorer] removed " + n + " Applications LX entr(y/ies)");
         restOperation.setBody({ code: 200, removed: n });
         self.completeRestOperation(restOperation);
     }, function (err) {

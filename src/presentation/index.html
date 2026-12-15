@@ -551,7 +551,7 @@ function loadLive(){
       loadData(items,"live",meta); log("Loaded "+S.data.length+" variables from device.");
     });
   }).then(function(){
-    return api("GET","/mgmt/shared/lxtools-sys-db-explorer").then(function(){S.auditAvailable=true;log("Audit extension available.");})
+    return api("GET","/mgmt/shared/lxtools-sysdb-explorer").then(function(){S.auditAvailable=true;log("Audit extension available.");})
       .catch(function(){S.auditAvailable=false;log("Audit extension not reachable \u2013 changes are logged locally only.");});
   });
 }
@@ -569,7 +569,7 @@ function reload(){
 }
 function audit(entry){
   if(!S.auditAvailable) return Promise.resolve();
-  return api("POST","/mgmt/shared/lxtools-sys-db-explorer",entry).catch(function(e){log("Audit POST failed: "+e.message);});
+  return api("POST","/mgmt/shared/lxtools-sysdb-explorer",entry).catch(function(e){log("Audit POST failed: "+e.message);});
 }
 function applyStaged(){
   var keys=Object.keys(S.staged); if(!keys.length) return;
